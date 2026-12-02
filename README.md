@@ -4,13 +4,15 @@
 
 ## 新板一键安装
 
-在已经联网并能正常启动的 64 位 Radxa OS 或 Debian 系统上执行下面一行。推荐 Debian 12 / Radxa OS Bookworm，安装器使用 systemd、APT 和 Python 3.9–3.12。首次完整安装会下载 Python 依赖并构建两个 Docker 转换镜像，请为镜像和模型留出数 GB 空间。
+**v0.1.0** 适用于已联网的 64 位 Radxa OS 或 Debian。此版本已在 Radxa ZERO 3W Bookworm KDE B1 用户空间通过两步转换和文件下载验收。安装器使用 systemd、APT 和 Python 3.9–3.12。首次完整安装会下载 Python 依赖并构建两个 Docker 转换镜像，请为镜像和模型留出数 GB 空间。[本版本验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/runs/46868839480)
+
+在新板的主目录执行下面一行。脚本和管理台源码都固定到 v0.1.0 通过验收的提交。
 
 ```bash
-curl -fsSL --retry 3 https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/main/zero3/web/install.sh -o install-zero3-console.sh && sudo bash install-zero3-console.sh
+curl -fsSL --retry 3 https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/ff953865e4ae09661c7296aa348c573bbdab72b2/zero3/web/install.sh -o install-zero3-console.sh && sudo env ZERO_CONSOLE_REF=ff953865e4ae09661c7296aa348c573bbdab72b2 bash install-zero3-console.sh
 ```
 
-安装器运行真实 ONNX CPU 数值自检，启动系统服务并检查登录后的设备接口。默认还会构建 PyTorch → ONNX 和 ONNX → RKNN 镜像，检查管理服务能否访问 Docker 和两步所需的本机镜像。安装失败会返回非零状态，终端保留出错的步骤。重新运行同一命令可继续安装或更新，已有模型、日志、数据集和密码会保留。推理实例重启后可以在部署总览重新启动。
+安装器运行 ONNX CPU 数值自检，启动系统服务并检查登录后的设备接口。默认还会构建 PyTorch → ONNX 和 ONNX → RKNN 镜像，以服务账号分别启动两个容器并加载转换库。安装失败时，终端会显示出错的步骤。重复执行会重装同一版本，保留已有模型、日志、数据集和密码。需要跟随 `main` 更新时，将命令中的两处提交号都改为 `main`。系统重启后，可以在部署总览重新启动实例。
 
 在同一局域网打开安装器输出的 `http://板子IP:8765/`。用户名为 `admin`，密码由每台设备第一次安装时随机生成，在板子上用下面的命令查看。
 
