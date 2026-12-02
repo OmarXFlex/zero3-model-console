@@ -36,6 +36,13 @@ ZERO 3W 真板上的 NPU 驱动、设备节点、内存容量和实际模型的�
 
 安装器在检测到 RK3566 时尝试安装 Radxa 的 `rknpu2-rk356x` 和相应 Lite2 Python 运行库。设备页列出当前实际可用的后端。若板卡仅显示 CPU，在板上打开 `sudo rsetup`，依次选择 **Overlays → Manage overlays → Enable NPU**，然后重启。运行 RKNN 还取决于板卡驱动、运行库版本以及模型对 RK3566 的算子支持。[Radxa 板端安装说明](https://docs.radxa.com/en/zero/zero3/app-development/ai/rknn-install)
 
+在真板上可用与 CI 相同的卷积样本做数值验收。从成功运行的 **Artifacts** 下载 `model-example-ARM64`，将其中的 `check.rknn` 和 `sample.npz` 解压到板上服务账号可读的目录，例如 `/tmp/model-example-ARM64`，然后执行以下命令。它会通过 Lite2 加载模型，在 RK3566 上运行并比对全部 16 个输出。缺少设备节点、模型加载失败或结果超差都会返回非零状态。[下载验收样本](https://github.com/OmarXFlex/zero3-model-console/actions/workflows/verify.yml)
+
+```sh
+cd /opt/zero3-model-console/current
+sudo -u zero3-console ./venv/bin/python -m zero3.web.board.verify npu --fixtures /tmp/model-example-ARM64
+```
+
 ## 第一次部署与调试
 
 1. **模型仓库**。选择「导入模型」，填写名称和版本，可上传图标及 SVG 结构图。CPU 入口接收单文件 `.onnx`，NPU 入口接收为 RK3566 编译的 `.rknn`。同一名称和版本可各保存一份，图标按模型共享，架构图按版本保存。

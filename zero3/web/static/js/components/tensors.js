@@ -90,9 +90,10 @@ function pointsView(values, indexLabel, part = "原始值", integers = false) {
     }, el("span", {}, indexLabel + " 0"), el("span", {}, String(values.length - 1))));
 }
 export function tensorPanel(title, records = []) {
+  const heading = el("div", {class: "between tensor-heading"}, el("h2", {}, title));
   const area = el("section", {
     class: "panel stack"
-  }, el("h2", {}, title));
+  }, heading);
   if (!records.length) {
     area.append(caption("运行推理后显示命名张量及原始数值。"));
     return area;
@@ -101,6 +102,7 @@ export function tensorPanel(title, records = []) {
     class: "stack"
   });
   const pick = select(records.map((r, i) => [i, r.name]), 0, title + "端口");
+  const metadata = el("code");
 
   function paint() {
     const r = records[Number(pick.value)] || records[0];
@@ -124,12 +126,14 @@ export function tensorPanel(title, records = []) {
         plots.append(pointsView(values, indexLabel, "原始值", /^(u?int)/.test(r.dtype)));
       }
     });
-    content.replaceChildren(el("code", {}, r.dtype + "  " + dims));
+    metadata.textContent = r.dtype + "  " + dims;
+    content.replaceChildren();
     if (controls) content.append(controls);
     content.append(note, plots, exact);
   }
   pick.onchange = paint;
-  area.append(records.length > 1 ? pick : el("strong", {}, records[0].name), content);
+  heading.append(records.length > 1 ? pick : el("strong", {}, records[0].name), metadata);
+  area.append(content);
   paint();
   return area;
 }

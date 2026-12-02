@@ -56,6 +56,28 @@ def exercise_workers():
         print(f"管理服务账号已启动 {stage.upper()} 容器并加载转换工具。", flush=True)
 
 
+def exercise_npu(fixtures):
+    """Run the downloadable acceptance convolution through the real board backend."""
+    import numpy as np
+
+    from ..edge_runtime import open_session
+
+    shape = [1, 1, 4, 4]
+    io = {
+        "inputs": [{"name": "x", "dtype": "float32", "shape": shape, "layout": "nchw"}],
+        "outputs": [{"name": "y", "dtype": "float32", "shape": shape}],
+    }
+    with np.load(fixtures / "sample.npz", allow_pickle=False) as archive:
+        sample = archive["x"]
+    session = open_session(fixtures / "check.rknn", "npu", io)
+    try:
+        output = session.run({"x": sample})["y"]
+        np.testing.assert_allclose(output, sample * 0.5 - 1, rtol=1e-3, atol=1e-3)
+    finally:
+        session.close()
+    print("RK3566 NPU 已完成卷积推理，16 个结果均通过数值比对。")
+
+
 def service_state(path):
     password = os.environ["ZERO_WEB_PASSWORD"]
     credentials = base64.b64encode(("admin:" + password).encode("utf-8")).decode()
@@ -95,6 +117,12 @@ if __name__ == "__main__":
         "http": exercise_http,
         "http-full": lambda: exercise_http(require_images=True),
     }
-    parser.add_argument("check", choices=checks)
+    parser.add_argument("check", choices=[*checks, "npu"])
+    parser.add_argument("--fixtures", type=Path, help="验收产物中 check.rknn 和 sample.npz 所在目录")
     args = parser.parse_args()
-    checks[args.check]()
+    if args.check == "npu":
+        if not args.fixtures:
+            parser.error("npu 检查需要 --fixtures 指定验收产物目录")
+        exercise_npu(args.fixtures)
+    else:
+        checks[args.check]()

@@ -134,9 +134,8 @@ export async function debug(ctx) {
     class: "error",
     role: "alert"
   });
-  const form = el("form", {
-      class: "stack"
-    }, field("输入张量文件", file, "单输入可上传 .npy，多输入使用以端口名称为键的 .npz。"), targetSpec && caption(targetSpec),
+  const form = el("form", {class: "stack sample-form"},
+    field(inputs.length > 1 ? "输入文件（按端口命名的 .npz）" : "输入文件（.npy / .npz）", file),
     row(submit), err);
   const result = el("div", {class: "debug-results"}, resultPane());
 
@@ -161,6 +160,7 @@ export async function debug(ctx) {
   });
   root.classList.add("debug-view");
   root.append(head("模型调试", null, controls), el("div", {class: "debug-tools"},
-    graphPanel(ctx, m), panel(el("h2", {}, "单样本推理"), form), datasetTest(ctx, run, beginResult)), result);
+    graphPanel(ctx, m), panel(el("div", {class: "between"}, el("h2", {}, "单样本推理"),
+      targetSpec && caption(targetSpec)), form), datasetTest(ctx, run, beginResult)), result);
   return root;
 }

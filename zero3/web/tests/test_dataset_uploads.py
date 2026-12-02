@@ -59,15 +59,15 @@ class DatasetUploadsTest(unittest.TestCase):
             self.url + "/dataset", data=data, content_type="multipart/form-data"
         )
 
-    def wait(self, posted, client=None):
+    def wait(self, posted, client=None, timeout=20):
         self.assertEqual(posted.status_code, 202, posted.json)
         client = client or self.client
-        deadline = time.monotonic() + 20
+        deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             job = client.get("/api/jobs/" + posted.json["id"]).json
             if job["status"] in {"succeeded", "failed"}:
                 return job
-            time.sleep(0.02)
+            time.sleep(0.1)
         self.fail("等待上传批测任务超时")
 
     def test_relative_names_duplicates_errors_and_cleanup(self):
@@ -194,7 +194,8 @@ class DatasetUploadsTest(unittest.TestCase):
 
     def test_full_report_and_late_first_valid_sample(self):
         files = [(io.BytesIO(b""), "empty.npy") for _ in range(100)] + [(sample(), "late.npz")]
-        result = self.wait(self.post(files))["result"]
+        # Allow the 101-sample report to finish on emulated ARM board storage.
+        result = self.wait(self.post(files), timeout=120)["result"]
         self.assertEqual(result["preview_name"], "late.npz")
         self.assertEqual(result["preview_index"], 101)
         self.assertEqual(len(result["samples"]), 100)

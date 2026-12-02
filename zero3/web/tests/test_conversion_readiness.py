@@ -8,10 +8,32 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import numpy as np
+
 from zero3.web.api import create_app
 from zero3.web.board import verify
 from zero3.web.config import Settings
 from zero3.web.conversion import launcher
+
+
+class BoardInferenceCheckTest(unittest.TestCase):
+    def test_board_check_requires_all_output_values_to_match(self):
+        with TemporaryDirectory() as tmp, patch("zero3.web.edge_runtime.open_session") as open_npu:
+            folder = Path(tmp)
+            sample = np.arange(16, dtype=np.float32).reshape(1, 1, 4, 4)
+            np.savez(folder / "sample.npz", x=sample)
+            session = open_npu.return_value
+            session.run.return_value = {"y": sample * 0.5 - 1}
+            with patch.object(verify, "print", create=True):
+                verify.exercise_npu(folder)
+            path, backend, ports = open_npu.call_args.args
+            self.assertEqual((path, backend), (folder / "check.rknn", "npu"))
+            self.assertEqual(ports["inputs"][0]["layout"], "nchw")
+            np.testing.assert_array_equal(session.run.call_args.args[0]["x"], sample)
+            session.run.return_value["y"][0, 0, 0, 0] = 99
+            with self.assertRaises(AssertionError):
+                verify.exercise_npu(folder)
+            self.assertEqual(session.close.call_count, 2)
 
 
 class ConversionReadinessTest(unittest.TestCase):

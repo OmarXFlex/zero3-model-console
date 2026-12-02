@@ -64,11 +64,11 @@ export function datasetTest(ctx, run, beginResult) {
       class: "stack",
       role: "status"
     });
-  const form = el("form", {
-    class: "stack"
-  }, field("本地样本文件", files, "可多选 .npy 或 .npz。" + limits),
-    directory, row("webkitdirectory" in directory && pickFolder, submit), selection, err);
-  const outer = panel(el("h2", {}, "数据集测试"), form, report);
+  const form = el("form", {class: "stack sample-form"},
+    field("本地样本文件（多选 .npy / .npz）", files), directory, row(submit), selection, err);
+  files.title = limits;
+  const outer = panel(el("div", {class: "between"}, el("h2", {}, "数据集测试"),
+    "webkitdirectory" in directory && pickFolder), form, report);
   let selected = [];
   let validSelection = false;
   let busy = false;
@@ -88,8 +88,9 @@ export function datasetTest(ctx, run, beginResult) {
     const ignored = picked.length - selected.length;
     const size = selected.reduce((sum, file) => sum + file.size, 0);
     const folderName = input === directory ? picked[0].webkitRelativePath.split("/")[0] : "";
+    const unit = size < 1024 ? [1, "B"] : size < 1024**2 ? [1024, "KiB"] : [1024**2, "MiB"];
     selection.textContent = (folderName ? folderName + " · " : "") + "已选择 " + selected.length +
-      " 个样本，共 " + (size / 1024**2).toLocaleString("zh-CN", {maximumFractionDigits: 2}) + " MiB" +
+      " 个样本，共 " + (size / unit[0]).toLocaleString("zh-CN", {maximumFractionDigits: 2}) + " " + unit[1] +
       (ignored ? " · 已跳过 " + ignored + " 个其他格式文件" : "");
     const exceedsLimit = selected.length > maxFiles || size > maxMiB * 1024**2;
     validSelection = selected.length > 0 && !exceedsLimit;
