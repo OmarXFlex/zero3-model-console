@@ -2,6 +2,8 @@
 
 在 Radxa ZERO 3W 上用浏览器管理多个模型版本，部署时选择 ONNX Runtime CPU 或 RK3566 NPU。模型仓库、部署总览、模型调试、模型转换、日志管理和设备管理各有独立页面。桌面布局把同一功能的操作集中到一屏，较长的表单、张量和日志可以在各自区域内滚动。小屏幕按阅读顺序纵向排列。
 
+**[图文使用指南](docs/user-guide.md)** · **[系统架构手册](docs/architecture.md)**
+
 ## 新板一键安装
 
 **v0.3.0** 在已经启动的操作系统上安装模型部署台和一个 RKNN 转换镜像。同一镜像提供 PyTorch → ONNX 和 ONNX → RKNN 两步转换。安装目标是已联网的 64 位 Radxa OS 或 Debian，包括 ZERO 3W Bookworm KDE B1。安装器使用 systemd、APT 和 Python 3.9–3.12。首次安装需要网络和足够存放 Docker 基础层、两套工具依赖及模型文件的磁盘空间。安装器按需补齐应用依赖，复用兼容的本地转换镜像。[安装与转换验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/workflows/verify.yml)
@@ -38,7 +40,7 @@ ZERO 3W 真板上的 NPU 驱动、设备节点、内存容量和实际模型的�
 
 管理台使用 Radxa OS 已安装的 NPU 驱动。安装器优先复用板上的 Lite2 Python 运行库，检测到 RK3566 且缺少该库时才在应用虚拟环境补装。设备页列出当前实际可用的后端。若板卡仅显示 CPU，在板上打开 `sudo rsetup`，依次选择 **Overlays → Manage overlays → Enable NPU**，然后重启。运行 RKNN 还取决于板卡驱动、运行库版本以及模型对 RK3566 的算子支持。[Radxa 板端安装说明](https://docs.radxa.com/en/zero/zero3/app-development/ai/rknn-install)
 
-在真板上可用与 CI 相同的卷积样本做数值验收。从成功运行的 **Artifacts** 下载 `model-example-ARM64`，将其中的 `check.rknn` 和 `sample.npz` 解压到板上服务账号可读的目录，例如 `/tmp/model-example-ARM64`，然后执行以下命令。它会通过 Lite2 加载模型，在 RK3566 上运行并比对全部 16 个输出。缺少设备节点、模型加载失败或结果超差都会返回非零状态。[下载验收样本](https://github.com/OmarXFlex/zero3-model-console/actions/workflows/verify.yml)
+在真板上可用与 CI 相同的卷积样本做数值验收。将示例 ZIP 中的 `check.rknn` 和 `sample.npz` 解压到服务账号可读的目录，例如 `/tmp/model-example-ARM64`，然后执行以下命令。它会通过 Lite2 加载模型，在 RK3566 上运行并比对全部 16 个输出。缺少设备节点、模型加载失败或结果超差都会返回非零状态。[下载本版验收样本](https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/refs/heads/release/v0.3.0/docs/examples/conv-demo-rk3566.zip) · [v0.3.0 自动验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/runs/46881547548)
 
 ```sh
 cd /opt/zero3-model-console/current
@@ -113,10 +115,11 @@ sudo systemctl restart zero3-model-console
 | --- | --- |
 | `zero3/web/static/js/pages`、`components` | 六个页面、上传表单、任务状态和张量绘图 |
 | `api.py`、`config.py` | HTTP 路由、身份校验、配置 |
-| `storage.py`、`registry.py` | SQLite 元数据、图标、架构图和模型版本 |
+| `registry.py`、`uploads.py`、`storage.py` | 模型版本与后端文件、上传校验、SQLite 元数据与日志 |
 | `deployments.py`、`target.py`、`agent.py` | 实例启停、本机与板端通信 |
 | `edge_runtime/` | 命名张量、数据集读取、CPU / NPU 会话 |
-| `tasks.py`、`conversion/` | 后台作业、两步转换、产物及报告 |
+| `tasks.py`、`dataset_uploads.py`、`dataset_jobs.py` | 作业调度、样本暂存、逐样本推理与报告 |
+| `conversion/jobs.py`、`environment.py`、`launcher.py`、`container.py`、`worker.py` | 转换任务与下载、环境探测、产物准备与发布、容器执行、模型导出与编译 |
 | `install.sh`、`board/` | 系统服务安装、依赖约束、运行自检 |
 
 本地运行 `ruff check zero3/web` 和 `python -m unittest discover -s zero3/web/tests -v`。集成测试覆盖真实 CPU 推理、目录部分失败、批测期间停止保护、两级删除、错误历史及板端代理通信。Linux 验收工作流使用仓库生成的微型卷积模型，分别对 ONNX 和 RKNN 提交真实转换并下载产物，运行记录提供可复测的示例。NPU 推理需要在装有驱动的 RK3566 硬件上验收。[查看验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/workflows/verify.yml)
