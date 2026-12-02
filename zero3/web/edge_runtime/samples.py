@@ -6,7 +6,7 @@ import math
 import os
 import stat
 import zipfile
-from contextlib import nullcontext
+from contextlib import ExitStack
 from pathlib import Path
 
 import numpy as np
@@ -58,9 +58,9 @@ def load_sample(path, io: dict) -> dict[str, np.ndarray]:
     budget = int(os.environ.get("ZERO3_SAMPLE_MAX_MIB", "128")) * 1024**2
     if budget < 1:
         raise ValueError("ZERO3_SAMPLE_MAX_MIB 应为正整数")
-    source = nullcontext(path) if hasattr(path, "read") else Path(path).open("rb")
     try:
-        with source as stream:
+        with ExitStack() as files:
+            stream = path if hasattr(path, "read") else files.enter_context(Path(path).open("rb"))
             file_size = stream.seek(0, os.SEEK_END)
             stream.seek(0)
             prefix = stream.read(6)

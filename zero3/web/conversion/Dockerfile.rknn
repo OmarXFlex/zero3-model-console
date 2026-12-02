@@ -2,9 +2,16 @@ FROM ubuntu:22.04 AS base
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates python3 python3-pip libgomp1 libgl1 libglib2.0-0 libprotobuf23 libprotobuf-lite23 \
+      ca-certificates python3 python3-pip python3-venv libgomp1 libgl1 libglib2.0-0 libprotobuf23 libprotobuf-lite23 \
     && rm -rf /var/lib/apt/lists/* \
     && python3 -m pip install --no-cache-dir 'pip==25.1.1'
+
+FROM base AS exporter
+RUN python3 -m venv /opt/onnx \
+    && /opt/onnx/bin/pip install --no-cache-dir 'pip==25.1.1' \
+    && /opt/onnx/bin/pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu 'torch==2.9.1+cpu' \
+    && /opt/onnx/bin/pip install --no-cache-dir 'numpy==1.26.4' 'onnx==1.19.1' 'onnxruntime==1.23.2' 'protobuf==5.29.5' \
+    && /opt/onnx/bin/pip check
 
 # Rockchip's ARM64 wheel pins onnxoptimizer 0.3.8, published as source on ARM.
 # Keep the compiler toolchain out of the runtime image and bound build parallelism.
@@ -26,25 +33,11 @@ RUN python3 -m pip install --no-cache-dir --index-url https://download.pytorch.o
       'onnx==1.17.0; platform_machine == "x86_64"' 'protobuf==4.25.4; platform_machine == "x86_64"' \
       'onnx==1.16.1; platform_machine == "aarch64"' 'protobuf==3.20.3; platform_machine == "aarch64"' \
     && python3 -m pip check \
-    && mkdir -p /inputs /output && touch /output/output.rknn
-COPY worker.py /opt/worker.py
+    && mkdir -p /inputs /output && touch /output/output.onnx /output/output.rknn
+COPY --from=exporter /opt/onnx /opt/onnx
+ENV ZERO3_ONNX_PYTHON=/opt/onnx/bin/python3 ZERO3_RKNN_PYTHON=/usr/bin/python3
+COPY worker.py check_image.py /opt/
 USER 65534:65534
 WORKDIR /tmp
-# A native compiler must be able to produce an RK3566 binary without an NPU.
-# Exercise the same worker entry point that handles conversion jobs.
-RUN printf '%s\n' \
-    'from pathlib import Path' \
-    'from tempfile import TemporaryDirectory' \
-    'import subprocess, sys, numpy as np, onnx' \
-    'from onnx import TensorProto, helper, numpy_helper' \
-    'x = helper.make_tensor_value_info("x", TensorProto.FLOAT, [1, 3, 8, 8])' \
-    'y = helper.make_tensor_value_info("y", TensorProto.FLOAT, [1, 4, 6, 6])' \
-    'w = numpy_helper.from_array(np.ones((4, 3, 3, 3), dtype=np.float32), "weights")' \
-    'conv = helper.make_node("Conv", ["x", "weights"], ["y"], kernel_shape=[3, 3])' \
-    'graph = helper.make_graph([conv], "smoke", [x], [y], [w])' \
-    'model = helper.make_model(graph, ir_version=8, opset_imports=[helper.make_opsetid("", 17)])' \
-    'with TemporaryDirectory() as temp:' \
-    '    onnx.save(model, Path(temp) / "input.onnx")' \
-    '    subprocess.run([sys.executable, "-IBu", "/opt/worker.py", "rknn", "--input", temp, "--output", temp], check=True)' \
-    '    assert (Path(temp) / "output.rknn").stat().st_size > 0' | python3 -
+RUN /opt/onnx/bin/python3 -IBu /opt/check_image.py
 ENTRYPOINT ["python3", "-IBu", "/opt/worker.py", "rknn"]

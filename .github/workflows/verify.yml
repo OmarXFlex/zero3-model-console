@@ -18,6 +18,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check Python code style
+        if: runner.arch == 'X64'
+        run: pipx run --spec ruff==0.17.6 ruff check zero3/web
       - name: Install from the published script on a fresh host
         run: |
           cd "$RUNNER_TEMP"
@@ -32,7 +35,11 @@ jobs:
       - name: Reinstall and check credentials and completed jobs
         run: |
           sudo cp /etc/zero3-model-console.env /root/zero-console-before.env
-          sudo bash zero3/web/install.sh --runtime-only
+          before=$(docker image inspect -f '{{.Id}}' zero3-web-rknn:2)
+          sudo bash zero3/web/install.sh | tee "$RUNNER_TEMP/reinstall.log"
+          grep -F '复用本机转换镜像 zero3-web-rknn:2' "$RUNNER_TEMP/reinstall.log"
+          test "$before" = "$(docker image inspect -f '{{.Id}}' zero3-web-rknn:2)"
+          test "$(docker image ls --format '{{.Repository}}:{{.Tag}}' | grep -c '^zero3-web-')" -eq 1
           sudo cmp /root/zero-console-before.env /etc/zero3-model-console.env
           sudo /usr/bin/python3 - <<'PY'
           import sqlite3

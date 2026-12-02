@@ -48,9 +48,15 @@ def require_converters(state):
 
 
 def exercise_workers():
-    from ..conversion.launcher import converter_environment, verify_worker_access
+    from ..conversion.environment import DEFAULT_IMAGE, converter_environment
+    from ..conversion.launcher import verify_pipeline, verify_worker_access
 
-    require_converters(converter_environment())
+    state = converter_environment()
+    require_converters(state)
+    if set(state["images"].values()) == {DEFAULT_IMAGE}:
+        verify_pipeline()
+        print("单镜像自检通过。ONNX 数值与参考卷积一致，已编译 RK3566 RKNN 文件。", flush=True)
+        return
     for stage in ("onnx", "rknn"):
         verify_worker_access(stage)
         print(f"管理服务账号已启动 {stage.upper()} 容器并加载转换工具。", flush=True)
@@ -106,7 +112,7 @@ def exercise_http(require_images=False):
         print("当前硬件未报告可用 NPU。RK3566 的启用方法见 README。")
     if require_images:
         require_converters(service_state("/api/conversions/environment"))
-        print("运行中的管理服务已确认 ONNX 和 RKNN 转换镜像就绪。")
+        print("运行中的管理服务已确认 ONNX 导出与 RKNN 编译均已就绪。")
 
 
 if __name__ == "__main__":

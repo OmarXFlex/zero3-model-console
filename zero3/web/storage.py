@@ -142,12 +142,26 @@ class Store:
         where = " WHERE " + " AND ".join(terms) if terms else ""
         return self.all("SELECT * FROM logs" + where + " ORDER BY id DESC LIMIT 500", args)
 
+    def job_progress(self, key, count):
+        with self.connect(write=True) as db:
+            db.execute("UPDATE jobs SET progress=? WHERE id=?", (count, key))
+
+    @staticmethod
+    def attach_download(job):
+        downloadable = job["kind"] in ("onnx", "rknn") and job["status"] == "succeeded"
+        job["download_url"] = f"/api/jobs/{job['id']}/download" if downloadable else None
+        return job
+
+    def list_jobs(self, kind=None):
+        where = " WHERE kind=?" if kind else ""
+        rows = self.all(
+            "SELECT id,kind,model_id,name,version,status,progress,error,created FROM jobs"
+            + where + " ORDER BY created DESC LIMIT 150",
+            (kind,) if kind else (),
+        )
+        return [self.attach_download(job) for job in rows]
+
     def job(self, key):
         job = self.one("SELECT * FROM jobs WHERE id=?", (key,), "任务不存在。")
         job["result"] = json.loads(job["result"]) if job["result"] else None
-        job["download_url"] = (
-            f"/api/jobs/{key}/download"
-            if job["kind"] in ("onnx", "rknn") and job["status"] == "succeeded"
-            else None
-        )
-        return job
+        return self.attach_download(job)

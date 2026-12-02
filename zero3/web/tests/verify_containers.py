@@ -72,7 +72,7 @@ def main(destination):
             "--network=none",
             "--entrypoint",
             "python3",
-            "zero3-web-onnx:1",
+            request("/api/conversions/environment")["images"]["onnx"],
             "-IB",
             "-c",
             script,

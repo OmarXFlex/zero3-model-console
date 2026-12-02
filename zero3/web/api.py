@@ -10,13 +10,14 @@ from werkzeug.exceptions import HTTPException
 
 from . import dataset_uploads
 from .config import ServiceError, Settings
-from .conversion.launcher import converter_environment
+from .conversion.environment import converter_environment
 from .deployments import Deployments
 from .edge_runtime import inspect_onnx
-from .registry import Registry, uploaded_file
+from .registry import Registry
 from .storage import Store
 from .target import LocalTarget, RemoteTarget
 from .tasks import Tasks
+from .uploads import uploaded_file
 
 
 def create_app(settings=None):
@@ -233,20 +234,7 @@ def create_app(settings=None):
 
     @app.get("/api/jobs")
     def jobs():
-        kind = request.args.get("kind")
-        sql = (
-            "SELECT id,kind,model_id,name,version,status,progress,error,created FROM jobs"
-            + (" WHERE kind=?" if kind else "")
-            + " ORDER BY created DESC LIMIT 150"
-        )
-        rows = store.all(sql, (kind,) if kind else ())
-        for job in rows:
-            job["download_url"] = (
-                f"/api/jobs/{job['id']}/download"
-                if job["status"] == "succeeded" and job["kind"] in ("onnx", "rknn")
-                else None
-            )
-        return jsonify(rows)
+        return jsonify(store.list_jobs(request.args.get("kind")))
 
     @app.get("/api/jobs/<key>")
     def job(key):

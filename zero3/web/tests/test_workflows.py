@@ -216,7 +216,7 @@ class ConsoleTest(unittest.TestCase):
             text = template.get_data(as_text=True)
             self.assertIn("def build_model(", text)
         # Control the environmental failure without executing submitted source.
-        with patch("zero3.web.tasks.run_onnx", side_effect=RuntimeError("转换引擎不可用")):
+        with patch("zero3.web.conversion.jobs.run_onnx", side_effect=RuntimeError("转换引擎不可用")):
             response = self.client.post(
                 "/api/conversions/onnx",
                 data={
@@ -252,8 +252,8 @@ class ConsoleTest(unittest.TestCase):
             (folder / "output.rknn").write_bytes(b"transport-fixture")
 
         with (
-            patch("zero3.web.tasks.run_onnx", first_worker),
-            patch("zero3.web.tasks.run_rknn", second_worker),
+            patch("zero3.web.conversion.jobs.run_onnx", first_worker),
+            patch("zero3.web.conversion.jobs.run_rknn", second_worker),
         ):
             first = self.wait(
                 self.client.post(

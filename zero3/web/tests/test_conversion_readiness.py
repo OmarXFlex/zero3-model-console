@@ -13,7 +13,7 @@ import numpy as np
 from zero3.web.api import create_app
 from zero3.web.board import verify
 from zero3.web.config import Settings
-from zero3.web.conversion import launcher
+from zero3.web.conversion import container, environment, launcher
 
 
 class BoardInferenceCheckTest(unittest.TestCase):
@@ -39,9 +39,9 @@ class BoardInferenceCheckTest(unittest.TestCase):
 class ConversionReadinessTest(unittest.TestCase):
     def setUp(self):
         self.addCleanup(patch.stopall)
-        patch.object(launcher, "_environment_cache", None).start()
-        self.cli = patch.object(launcher.shutil, "which", return_value="docker").start()
-        self.run = patch.object(launcher.subprocess, "run").start()
+        patch.object(environment, "_environment_cache", None).start()
+        self.cli = patch.object(environment.shutil, "which", return_value="docker").start()
+        self.run = patch.object(environment.subprocess, "run").start()
         patch.dict(
             os.environ,
             {"ZERO_WEB_ONNX_IMAGE": "workers/onnx:1", "ZERO_WEB_RKNN_IMAGE": "workers/rknn:1"},
@@ -80,7 +80,7 @@ class ConversionReadinessTest(unittest.TestCase):
             (self.docker(error="permission denied connecting to docker.sock"), "permission_denied"),
             (subprocess.TimeoutExpired("docker", 3), "timeout"),
         ):
-            with self.subTest(code=code), patch.object(launcher, "_environment_cache", None):
+            with self.subTest(code=code), patch.object(environment, "_environment_cache", None):
                 self.run.side_effect = [result]
                 state = self.environment()
                 self.assertTrue(state["docker_cli"])
@@ -94,7 +94,7 @@ class ConversionReadinessTest(unittest.TestCase):
             (self.docker("linux/amd64"), "image_incompatible"),
             (self.docker(error="plugin failed"), "image_error"),
         ):
-            with self.subTest(code=code), patch.object(launcher, "_environment_cache", None):
+            with self.subTest(code=code), patch.object(environment, "_environment_cache", None):
                 self.run.side_effect = [
                     self.docker("linux/arm64"),
                     self.docker("linux/arm64"),
@@ -112,15 +112,35 @@ class ConversionReadinessTest(unittest.TestCase):
         self.assertTrue(state["docker_daemon"])
         self.assertEqual(state["stages"]["rknn"]["code"], "unsupported_engine")
 
+    def test_default_install_uses_one_native_image_for_both_stages_and_checks_a_real_pipeline(self):
+        self.run.return_value = self.docker("linux/arm64")
+        with patch.dict(os.environ, {"ZERO_WEB_ONNX_IMAGE": "", "ZERO_WEB_RKNN_IMAGE": "",
+                                     "ZERO_WEB_CONVERTER_IMAGE": ""}), patch.object(container, "_invoke") as invoke:
+            state = self.environment()
+            self.assertEqual(set(state["images"].values()), {environment.DEFAULT_IMAGE})
+            self.assertEqual(self.run.call_count, 2)  # engine plus one unique image
+            verify.exercise_workers()
+            command = invoke.call_args.args[0]
+            self.assertEqual(invoke.call_count, 1)
+            self.assertEqual(command[-1], "/opt/check_image.py")
+            self.assertIn(environment.DEFAULT_IMAGE, command)
+            self.assertIn("none", command)
+
+    def test_shared_image_override_and_explicit_stage_precedence(self):
+        with patch.dict(os.environ, {"ZERO_WEB_CONVERTER_IMAGE": "site/converter:3",
+                                     "ZERO_WEB_ONNX_IMAGE": "", "ZERO_WEB_RKNN_IMAGE": "site/sdk:7"}):
+            self.assertEqual(environment.image_name("onnx"), "site/converter:3")
+            self.assertEqual(environment.image_name("rknn"), "site/sdk:7")
+
     def test_concurrent_ready_checks_share_snapshot_until_expiry(self):
         self.run.return_value = self.docker("linux/arm64")
-        with patch.object(launcher.time, "monotonic", return_value=10) as clock:
+        with patch.object(environment.time, "monotonic", return_value=10) as clock:
             with ThreadPoolExecutor(max_workers=8) as pool:
                 results = list(pool.map(lambda _: launcher.converter_environment(), range(16)))
             self.assertTrue(all(state["stages"]["rknn"]["ready"] for state in results))
             self.assertEqual(self.run.call_count, 3)
             self.assertTrue(all("run" not in call.args[0] for call in self.run.call_args_list))
-            clock.return_value += launcher._ENVIRONMENT_TTL + 1
+            clock.return_value += environment._ENVIRONMENT_TTL + 1
             self.assertTrue(self.environment()["stages"]["onnx"]["ready"])
             self.assertEqual(self.run.call_count, 6)
 
@@ -140,7 +160,7 @@ class ConversionReadinessTest(unittest.TestCase):
 
     def test_installer_starts_each_verified_worker_using_production_isolation(self):
         self.run.return_value = self.docker("linux/amd64")
-        with patch.object(launcher, "_invoke") as invoke:
+        with patch.object(container, "_invoke") as invoke:
             verify.exercise_workers()
         self.assertEqual(invoke.call_count, 2)
         for index, stage in enumerate(("onnx", "rknn")):

@@ -44,13 +44,17 @@ for _ in {1..90}; do
   sleep 1
 done
 guest() { systemd-run --machine="$machine" --wait --pipe --quiet --collect --working-directory=/qa "$@"; }
-guest bash zero3/web/install.sh --runtime-only
+# The shared host socket can carry a different group ID from a native B1 socket.
 guest bash -eu -c '
-  shared=$1
   group_id=$(stat -c %g /run/docker.sock)
   group=$(getent group "$group_id" | cut -d: -f1)
   if [[ -z $group ]]; then group=b1-qa-docker; groupadd -g "$group_id" "$group"; fi
+  useradd --system --user-group --home-dir /var/lib/zero3-model-console --no-create-home --shell /usr/sbin/nologin zero3-console
   usermod -aG "$group" zero3-console
+'
+guest bash zero3/web/install.sh
+guest bash -eu -c '
+  shared=$1
   chown zero3-console:zero3-console "$shared"
   sed -i "s|^ZERO_WEB_HOME=.*|ZERO_WEB_HOME=$shared|" /etc/zero3-model-console.env
   systemctl restart zero3-model-console
@@ -59,7 +63,6 @@ guest bash -eu -c '
   set -a
   . /etc/zero3-model-console.env
   set +a
-  runuser -u zero3-console -- venv/bin/python -m zero3.web.board.verify converters
   venv/bin/python -m zero3.web.board.verify http-full
   venv/bin/python /qa/zero3/web/tests/verify_containers.py /tmp/b1-conversions
 ' bash "$shared"

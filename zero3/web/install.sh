@@ -3,7 +3,7 @@ set -Eeuo pipefail
 
 usage() {
   echo "用法：sudo bash install.sh [--runtime-only]"
-  echo "默认安装管理台、推理运行时及两个本机转换镜像。--runtime-only 安装管理台和推理运行时。"
+  echo "在现有系统安装管理台、推理运行时及一个 RKNN 转换镜像，镜像支持两步转换。--runtime-only 跳过转换镜像。"
 }
 full=1
 case "${1:-}" in
@@ -73,10 +73,6 @@ fi
 
 rk_board=0
 if [[ -r /proc/device-tree/compatible ]] && tr '\0' '\n' </proc/device-tree/compatible | grep -Fxq rockchip,rk3566; then rk_board=1; fi
-if [[ $rk_board == 1 ]] && apt-cache show rknpu2-rk356x >/dev/null 2>&1; then
-  install_packages rknpu2-rk356x
-  if apt-cache show python3-rknnlite2 >/dev/null 2>&1; then install_packages python3-rknnlite2; fi
-fi
 py_tag=$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')
 dep_hash=$(cat "$module/requirements.txt" "$module/board/constraints.txt" | sha256sum | cut -c1-16)
 venv=$prefix/venvs/py$py_tag-$dep_hash
@@ -102,20 +98,8 @@ if [[ ! -e $release ]]; then
 fi
 (cd "$release" && runuser -u "$account" -- "$venv/bin/python" -m zero3.web.board.verify cpu)
 if [[ $full == 1 ]]; then
-  if ! command -v docker >/dev/null; then install_packages docker.io; fi
-  systemctl enable --now docker
-  usermod -aG docker "$account"
-  for stage in onnx rknn; do
-    echo "正在准备 $stage 转换镜像，首次构建需要网络和磁盘空间。"
-    docker build -f "$module/conversion/Dockerfile.$stage" -t "zero3-web-$stage:1" "$module/conversion"
-  done
-  (
-    cd "$release"
-    set -a
-    . "$config"
-    set +a
-    runuser -u "$account" -- "$venv/bin/python" -m zero3.web.board.verify converters
-  )
+  . "$module/board/install-converter.sh"
+  install_converter
 fi
 
 previous=
