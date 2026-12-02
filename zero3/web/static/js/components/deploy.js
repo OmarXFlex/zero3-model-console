@@ -31,7 +31,7 @@ export function deploymentDialog(ctx, model, instance = null) {
     class: "modal-foot"
   }, button("取消", d.close), submit));
   if (!available.includes("npu") && available.includes("cpu")) {
-    form.insertBefore(button("从 ONNX 转换 RKNN", () => {
+    form.insertBefore(button("从 ONNX 编译 RKNN", () => {
       d.close();
       ctx.go("conversion", {
         step: 2,

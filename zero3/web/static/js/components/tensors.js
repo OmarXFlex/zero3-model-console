@@ -101,7 +101,7 @@ export function tensorPanel(title, records = []) {
   const content = el("div", {
     class: "stack"
   });
-  const pick = select(records.map((r, i) => [i, r.name]), 0, title + "端口");
+  const pick = select(records.map((r, i) => [i, r.name]), 0, title + "张量");
   const metadata = el("code");
 
   function paint() {

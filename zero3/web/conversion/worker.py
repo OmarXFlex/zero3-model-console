@@ -147,7 +147,7 @@ def export_onnx(inputs_dir, path):
     if [v.name for v in session.get_inputs()] != list(inputs) or [
         v.name for v in session.get_outputs()
     ] != names:
-        raise ValueError("导出图的输入输出名称与 model.py 不一致，请检查未使用的输入或重名端口。")
+        raise ValueError("导出图的输入输出张量名称与 model.py 不一致，请检查未使用的输入或重复的张量名称。")
     outputs = session.run(names, {k: v.numpy() for k, v in inputs.items()})
     for name, before, after in zip(names, expected, outputs):
         if before.shape != after.shape or before.dtype != after.dtype:

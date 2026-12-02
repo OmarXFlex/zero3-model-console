@@ -89,7 +89,7 @@ export function onnxForm(ctx, onQueued) {
   const docs = el("details", {}, el("summary", {}, "model.py 规范"), el("ul", {
         class: "section-list"
       },
-      el("li", {}, el("code", {}, "build_model(config)"), " 返回模型实例，参数名与权重文件匹配。"),
+      el("li", {}, el("code", {}, "build_model(config)"), " 返回模型实例。模型的参数及持久缓冲区须与 state_dict 中的键名和形状匹配。"),
       el("li", {}, el("code", {}, "example_inputs(config)"), " 返回名称到示例张量的字典，键的顺序对应 forward 的位置参数。"),
       el("li", {}, el("code", {}, "OUTPUT_NAMES"), " 按 forward 返回的张量顺序声明输出名。")));
   const advanced = el("details", {}, el("summary", {}, "构造参数与示例输入（可选）"), el("div", {
@@ -102,15 +102,15 @@ export function onnxForm(ctx, onQueued) {
   const submit1 = el("button", {
     type: "submit",
     class: "primary"
-  }, "转换为 ONNX");
+  }, "导出 ONNX");
   const form1 = el("form", {
     class: "stack"
   }, el("div", {
     class: "cols"
   }, a.node, v.node), field("粘贴 model.py 代码", editor), row(docs, assetLink(template, "下载 model.py 模板"), fill),
-    field("原始权重（state_dict · .pth / .pt）", weights), advanced, err1,
+    field("PyTorch 权重（state_dict · .pth / .pt）", weights), advanced, err1,
     el("div", { class: "row form-actions" }, submit1), progress1);
-  first.append(el("h2", {}, "第一步　PyTorch 转 ONNX"), form1);
+  first.append(el("h2", {}, "第一步　导出 ONNX 模型"), form1);
   submitForm(form1, submit1, err1, async () => {
     let parsed;
     try { parsed = config.value(); }

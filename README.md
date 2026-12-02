@@ -4,15 +4,15 @@
 
 ## 新板一键安装
 
-**v0.1.0** 适用于已联网的 64 位 Radxa OS 或 Debian。此版本已在 Radxa ZERO 3W Bookworm KDE B1 用户空间通过两步转换和文件下载验收。安装器使用 systemd、APT 和 Python 3.9–3.12。首次完整安装会下载 Python 依赖并构建两个 Docker 转换镜像，请为镜像和模型留出数 GB 空间。[本版本验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/runs/46868839480)
+**v0.2.0** 支持从源 ONNX 读取张量信息，也支持为独立 RKNN 逐轴定义张量。安装目标是已联网的 64 位 Radxa OS 或 Debian，包括 ZERO 3W Bookworm KDE B1。安装器使用 systemd、APT 和 Python 3.9–3.12。首次完整安装会下载 Python 依赖并构建两个 Docker 转换镜像，请为镜像和模型留出数 GB 空间。[安装与转换验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/workflows/verify.yml)
 
-在新板的主目录执行下面一行。脚本和管理台源码都固定到 v0.1.0 通过验收的提交。
+在新板的主目录执行下面一行。脚本和管理台源码都取自 v0.2.0 版本分支。
 
 ```bash
-curl -fsSL --retry 3 https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/ff953865e4ae09661c7296aa348c573bbdab72b2/zero3/web/install.sh -o install-zero3-console.sh && sudo env ZERO_CONSOLE_REF=ff953865e4ae09661c7296aa348c573bbdab72b2 bash install-zero3-console.sh
+curl -fsSL --retry 3 https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/refs/heads/release/v0.2.0/zero3/web/install.sh -o install-zero3-console.sh && sudo env ZERO_CONSOLE_REF=refs/heads/release/v0.2.0 bash install-zero3-console.sh
 ```
 
-安装器运行 ONNX CPU 数值自检，启动系统服务并检查登录后的设备接口。默认还会构建 PyTorch → ONNX 和 ONNX → RKNN 镜像，以服务账号分别启动两个容器并加载转换库。安装失败时，终端会显示出错的步骤。重复执行会重装同一版本，保留已有模型、日志、数据集和密码。需要跟随 `main` 更新时，将命令中的两处提交号都改为 `main`。系统重启后，可以在部署总览重新启动实例。
+安装器运行 ONNX CPU 数值自检，启动系统服务并检查登录后的设备接口。默认还会构建 PyTorch → ONNX 和 ONNX → RKNN 镜像，以服务账号分别启动两个容器并加载转换库。安装失败时，终端会显示出错的步骤。重复执行会重装同一版本，保留已有模型、日志、数据集和密码。需要跟随 `main` 更新时，将命令中的两处 `refs/heads/release/v0.2.0` 都改为 `refs/heads/main`。系统重启后，可以在部署总览重新启动实例。
 
 在同一局域网打开安装器输出的 `http://板子IP:8765/`。用户名为 `admin`，密码由每台设备第一次安装时随机生成，在板子上用下面的命令查看。
 
@@ -49,25 +49,28 @@ sudo -u zero3-console ./venv/bin/python -m zero3.web.board.verify npu --fixtures
 
 1. **模型仓库**。选择「导入模型」，填写名称和版本，可上传图标及 SVG 结构图。CPU 入口接收单文件 `.onnx`，NPU 入口接收为 RK3566 编译的 `.rknn`。同一名称和版本可各保存一份，图标按模型共享，架构图按版本保存。
 2. **部署总览**。在仓库点「部署」并选择后端，然后在部署总览点「启动」。运行中、已停止、启动失败和设备失联都有对应状态。运行中切换后端时先停止会话。
-3. **模型调试**。选择版本后同步显示其结构图。上传一个 `.npy` 文件，或上传以各输入端口名为键的 `.npz`。页面绘制模型实际收到和返回的原始张量，显示名称、类型、形状与数值。多维张量可以指定轴和其他轴的坐标。为限制板端传输量，每个张量默认返回存储顺序的前 512 个元素，切片超出范围时会显示提示。
+3. **模型调试**。选择版本后同步显示其结构图。上传一个 `.npy` 文件，或上传以各输入张量名为键的 `.npz`。页面绘制模型实际收到和返回的原始张量，显示名称、数据类型、形状与数值。多维张量可以指定轴和其他轴的坐标。为限制板端传输量，每个张量默认返回存储顺序的前 512 个元素，切片超出范围时会显示提示。
 4. **数据集测试**。在浏览器里从自己的电脑多选 `.npy`、`.npz` 样本，或选择包含样本的文件夹，再点「运行数据集测试」。每批默认最多 1,000 个文件，合计 256 MiB。结果列出成功数、失败数和首个成功样本的原始张量，可下载逐样本 JSONL 报告。成功数统计通过推理的文件，计算识别准确率还需要标签。原有自动化可继续通过 JSON `{"path": "..."}` 提交管理服务主机上的路径。
 5. **删除和日志**。部署总览的「删除」可停止并移除实例。仓库的「删除」移除选定版本及平台托管的模型文件，有实例引用时会提示先移除实例。日志按模型、版本、阶段、级别和关键词查询，保留部署、推理、调试、转换和批测的错误。
 
-### 填写模型构造参数和 RKNN 端口
+### 导入 RKNN 时确认输入与输出
 
-| 位置 | 何时需要 | 内容 |
-| --- | --- | --- |
-| 模型转换中的构造参数 | `model.py` 根据参数决定网络宽度、类别数等时添加。代码自带默认值时可以留空。 | 每行填写参数名、类型和值。例如分别添加数字 `features = 4` 和 `classes = 3`。表单会将参数传给 `build_model(config)` 和 `example_inputs(config)`，也可使用高级 JSON 编辑。 |
-| 导入 RKNN 时的输入、输出 | 单独导入 RKNN 时提供。同版本已有 ONNX 且端口一致时可复用。 | 按编译顺序逐行填写输入和输出名称、数据类型、形状，必要时指定输入布局。编译改变布局或量化类型时，以实际 RKNN 接口为准。 |
+1. 选择 NPU，上传为 RK3566 编译的 `.rknn`。若仓库已有同版本 ONNX，弹窗会直接列出输入张量和输出张量。确认与编译结果一致即可导入。
+2. 若 ONNX 保存在本机，选择编译时使用的**源 ONNX 模型**。管理台读取计算图的输入和输出，按原顺序显示名称、数据类型和形状。此操作只读取张量信息，仓库仍由「导入模型」按钮写入。编译或运行时的类型、布局或形状有变化时，点「调整张量」填写实际值。
+3. 只有 RKNN 时，点「手动定义张量」。例如定义一个 `float32` 输入 `iq`，在「轴 0」填 `128`，点「添加轴」再填 `2`。输出 `modulation_logits` 的「轴 0」填 `11`。多输入、输出可按编译顺序增删和移动。标量可直接选择「标量 []」，已知秩的动态维可填 `?` 或符号维名。已有张量声明也可通过「高级 JSON」导入。
 
-例如，I/Q 模型可添加输入 `iq`，类型选 `float32`，形状填 `128, 2`。再添加输出 `modulation_logits`，形状填 `11`。相同配置也可用高级 JSON 导入。
+### 模型术语
 
-```json
-{
-  "inputs": [{"name": "iq", "dtype": "float32", "shape": [128, 2]}],
-  "outputs": [{"name": "modulation_logits", "dtype": "float32", "shape": [11]}]
-}
-```
+| 名称 | 在管理台中的含义 |
+| --- | --- |
+| 输入张量、输出张量 | 一次推理传入和返回的多维数组。NPZ 按输入张量名称绑定，RKNN Runtime 按编译顺序接收输入和返回输出。 |
+| 数据类型（dtype）、形状（shape）、秩（rank） | `float32 [128, 2]` 表示每个元素是 32 位浮点数，两个轴的长度分别为 128 和 2，秩为 2。`[]` 表示标量，`[1]` 是长度为 1 的向量。 |
+| 输入布局（layout） | 说明数据各轴的含义。图像输入的 NCHW 为批次、通道、高、宽，NHWC 为批次、高、宽、通道。选择布局向运行时说明已有数组的存放方式。 |
+| 模型构造参数、PyTorch 权重 | 构造参数如 `num_classes` 传给 `build_model(config)` 和 `example_inputs(config)`。权重文件中的 `state_dict` 保存模型的参数和持久缓冲区。 |
+| ONNX 模型、RKNN 编译模型、推理后端 | PyTorch 导出 ONNX 计算图，RKNN-Toolkit2 将 ONNX 编译为目标芯片的 RKNN 文件。CPU 和 NPU 是计算设备，ONNX Runtime 和 RKNN Runtime 执行推理。 |
+| 原始输出、logits | 调试图显示运行时返回的张量。示例分类器返回 11 个 logits，页面按原始数值绘图。 |
+
+术语对应 ONNX 的图输入输出与张量形状、Rockchip 的输入输出张量属性，以及 PyTorch 的状态字典。[ONNX IR 规范](https://onnx.ai/onnx/repo-docs/IR.html) · [Rockchip 运行时接口](https://github.com/airockchip/rknn-toolkit2/blob/master/rknpu2/runtime/Linux/librknn_api/include/rknn_api.h) · [PyTorch 模型保存与加载](https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html)
 
 ## 两步模型转换
 

@@ -8,6 +8,7 @@ import threading
 from contextlib import suppress
 from importlib.util import find_spec
 from pathlib import Path
+from typing import BinaryIO
 
 from .tensors import bind_tensors, validate_io
 
@@ -17,9 +18,10 @@ def _reject_external_tensors(model):
     stack = [model]
     while stack:
         message = stack.pop()
-        if message.DESCRIPTOR.full_name == "onnx.TensorProto":
-            if message.external_data or message.data_location == message.EXTERNAL:
-                raise ValueError("模型引用外部权重。请将权重合并到一个 ONNX 文件后再上传")
+        if message.DESCRIPTOR.full_name == "onnx.TensorProto" and (
+            message.external_data or message.data_location == message.EXTERNAL
+        ):
+            raise ValueError("模型引用外部权重。请将权重合并到一个 ONNX 文件后再上传")
         for descriptor, value in message.ListFields():
             if descriptor.message_type is None:
                 continue
@@ -32,22 +34,25 @@ def _reject_external_tensors(model):
                 stack.append(value)
 
 
-def inspect_onnx(path: Path) -> dict:
+def inspect_onnx(source: Path | BinaryIO) -> dict:
     try:
         import onnx
     except (ImportError, OSError) as exc:
         raise RuntimeError("ONNX 检查需要安装 onnx") from exc
     try:
-        model = onnx.load_model(str(path), load_external_data=False)
+        if hasattr(source, "read"):
+            model = onnx.load_model_from_string(source.read())
+        else:
+            model = onnx.load_model(source, load_external_data=False)
         _reject_external_tensors(model)
         onnx.checker.check_model(model)
         graph = model.graph
         initializers = {t.name for t in graph.initializer}
         initializers.update(t.values.name for t in graph.sparse_initializer)
 
-        def port(info):
+        def tensor_spec(info):
             if not info.type.HasField("tensor_type"):
-                raise ValueError(f"{info.name} 的 ONNX 端口不是受支持的数值张量")
+                raise ValueError(f"ONNX 图中的 {info.name} 需要是数值或布尔张量")
             tensor = info.type.tensor_type
             dtype = onnx.helper.tensor_dtype_to_np_dtype(tensor.elem_type)
             shape = None
@@ -60,8 +65,8 @@ def inspect_onnx(path: Path) -> dict:
 
         return validate_io(
             {
-                "inputs": [port(v) for v in graph.input if v.name not in initializers],
-                "outputs": [port(v) for v in graph.output],
+                "inputs": [tensor_spec(v) for v in graph.input if v.name not in initializers],
+                "outputs": [tensor_spec(v) for v in graph.output],
             }
         )
     except (FileNotFoundError, ValueError):

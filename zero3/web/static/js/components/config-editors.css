@@ -1,8 +1,6 @@
 .ce-editor,
 .ce-visual,
-.ce-list,
-.ce-port-list,
-.ce-port-row {
+.ce-list {
   display: grid;
   align-content: start;
   min-width: 0;
@@ -20,15 +18,10 @@
   font-size: max(16px, 1rem);
 }
 
-.ce-editor .ce-param-row,
-.ce-editor .ce-port-row {
+.ce-editor .ce-param-row {
   padding: .85rem;
   border: 1px solid var(--line, #cdd8e3);
   border-radius: .65rem;
-}
-
-.ce-editor .ce-param-row,
-.ce-editor .ce-port-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
   align-items: end;
@@ -36,8 +29,6 @@
   min-width: 0;
 }
 
-.ce-editor .ce-port-head,
-.ce-editor .ce-tools,
 .ce-editor .ce-modebar {
   display: flex;
   flex-wrap: wrap;
@@ -45,16 +36,6 @@
   gap: .45rem;
 }
 
-.ce-editor .ce-port-head {
-  justify-content: space-between;
-}
-
-.ce-editor .ce-port-head h4 {
-  margin: 0;
-  font-size: 1.08rem;
-}
-
-.ce-editor .ce-tools button,
 .ce-editor .ce-modebar button,
 .ce-editor .ce-remove {
   padding: .35rem .65rem;
@@ -80,3 +61,53 @@
   color: var(--danger, #a53436);
   overflow-wrap: anywhere;
 }
+
+.tensor-editor {
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  min-width: 0;
+}
+.tensor-editor > h3 { font-size: 1.18rem; }
+.tensor-editor .error:empty { display: none; }
+.tensor-preview, .tensor-group, .tensor-card-body, .tensor-shape, .tensor-source {
+  display: grid;
+  min-width: 0;
+  gap: .65rem;
+}
+.tensor-preview { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+.tensor-summary {
+  min-width: 0;
+  background: var(--tint);
+  border-radius: .6rem;
+  padding: .7rem .85rem;
+}
+.tensor-summary ol { padding: 0; margin: .35rem 0 0; list-style: none; }
+.tensor-summary li, .tensor-card summary { overflow-wrap: anywhere; }
+.tensor-summary li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .1rem .4rem;
+  padding: .25rem 0;
+}
+.tensor-summary li > :nth-child(n+3) { grid-column: 2; }
+.tensor-summary code, .tensor-card code, .tensor-index { color: var(--muted); font-size: 1rem; }
+.tensor-card {
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  padding: .55rem .7rem;
+}
+.tensor-card summary { color: var(--ink); }
+.tensor-card summary > * { margin-inline-end: .45rem; }
+.tensor-card-body { margin-top: .7rem; }
+.tensor-editor button.quiet { justify-self: start; }
+.tensor-dimensions, .tensor-axes, .tensor-actions {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: .45rem;
+}
+.tensor-axis { display: flex; align-items: flex-end; }
+.tensor-axis input { width: 6.2rem; max-width: 100%; }
+.tensor-axis .axis-remove { min-height: 42px; padding: .25rem; }
+.tensor-axis .axis-remove svg { width: 17px; }

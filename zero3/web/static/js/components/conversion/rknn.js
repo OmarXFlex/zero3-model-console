@@ -57,7 +57,7 @@ export function rknnForm(ctx, models, onQueued) {
     class: "cols"
   }, field("模型名称", b), field("版本", w)), caption("目标芯片为 RK3566。"), err2,
     el("div", {class: "row form-actions"}, submit2), progress2);
-  second.append(el("h2", {}, "第二步　ONNX 转 RKNN"), form2);
+  second.append(el("h2", {}, "第二步　编译 RKNN 模型"), form2);
 
   function defaults() {
     const m = source.value === "job" ? jobs.find(j => sameId(j.id, jobsSelect.value)) : source

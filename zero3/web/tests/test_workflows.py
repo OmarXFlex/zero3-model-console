@@ -94,6 +94,45 @@ class ConsoleTest(unittest.TestCase):
             time.sleep(0.02)
         self.fail("后台任务超时")
 
+    def test_reference_onnx_reads_ordered_tensor_info_without_registering_a_model(self):
+        def tensor(name, shape):
+            return helper.make_tensor_value_info(name, TensorProto.FLOAT, shape)
+
+        bias = helper.make_tensor("bias", TensorProto.FLOAT, [], [1.0])
+        graph = helper.make_graph(
+            [helper.make_node("Add", ["iq", "bias"], ["scores"]), helper.make_node("Identity", ["scale"], ["gain"])],
+            "reference", [tensor("iq", ["N", 2]), tensor("bias", []), tensor("scale", [])],
+            [tensor("gain", []), tensor("scores", ["N", 2])], [bias],
+        )
+        blob = helper.make_model(graph, ir_version=8, opset_imports=[helper.make_opsetid("", 17)])
+        response = self.client.post("/api/models/inspect-onnx", data={"onnx": (io.BytesIO(blob.SerializeToString()), "source.onnx")})
+        self.assertEqual(response.status_code, 200, response.json)
+        spec = response.json
+        self.assertEqual(spec["inputs"], [{"name": "iq", "dtype": "float32", "shape": ["N", 2]}, {"name": "scale", "dtype": "float32", "shape": []}])
+        self.assertEqual([tensor["name"] for tensor in spec["outputs"]], ["gain", "scores"])
+        self.assertEqual(self.client.get("/api/models").json, [])
+        spec["inputs"][0]["shape"] = [128, 2]
+        registered = self.client.post("/api/models", data={
+            "name": "RKNN", "version": "1", "backend": "npu",
+            "artifact": (io.BytesIO(b"registry-fixture"), "test.rknn"), "io": json.dumps(spec),
+        })
+        self.assertEqual(registered.status_code, 201, registered.json)
+        self.assertEqual(registered.json["backend_io"], {"npu": spec})
+
+    def test_reference_errors_and_existing_rknn_import_without_explicit_spec(self):
+        for filename in ("bad.onnx", "wrong.rknn", ""):
+            result = self.client.post("/api/models/inspect-onnx", data={"onnx": (io.BytesIO(b"invalid"), filename)})
+            self.assertEqual(result.status_code, 400)
+            self.assertTrue(result.json["error"])
+        self.assertEqual(self.client.get("/api/models").json, [])
+        cpu = self.upload()
+        result = self.client.post("/api/models", data={
+            "name": cpu["name"], "version": cpu["version"], "backend": "npu",
+            "artifact": (io.BytesIO(b"registry-fixture"), "test.rknn"),
+        })
+        self.assertEqual(result.status_code, 201, result.json)
+        self.assertEqual(result.json["backend_io"]["npu"], cpu["io"])
+
     def test_model_media_reference_lifecycle_and_history(self):
         svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 30"><text x="0" y="20">Input</text></svg>'
         m = self.upload(icon=(io.BytesIO(svg), "icon.svg"), graph=(io.BytesIO(svg), "graph.svg"))

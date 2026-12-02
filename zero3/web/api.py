@@ -12,6 +12,7 @@ from . import dataset_uploads
 from .config import ServiceError, Settings
 from .conversion.launcher import converter_environment
 from .deployments import Deployments
+from .edge_runtime import inspect_onnx
 from .registry import Registry, uploaded_file
 from .storage import Store
 from .target import LocalTarget, RemoteTarget
@@ -127,6 +128,14 @@ def create_app(settings=None):
     @app.get("/api/models")
     def models():
         return jsonify(registry.models())
+
+    @app.post("/api/models/inspect-onnx")
+    def inspect_reference():
+        mark("import", {"name": request.form.get("name"), "version": request.form.get("version")})
+        reference = uploaded_file(request.files, "onnx")
+        if not reference or not reference.filename.lower().endswith(".onnx"):
+            raise ServiceError("请选择编译该 RKNN 时使用的单文件 ONNX 模型。")
+        return jsonify(inspect_onnx(reference.stream))
 
     @app.post("/api/models")
     def register():

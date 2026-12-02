@@ -47,7 +47,7 @@ def validate_io(io: dict) -> dict:
                 raise ValueError(f"{group} 含有缺失或重复的张量名 {name!r}")
             names.add(name)
             if "shape" not in port:
-                raise ValueError(f"{name} 缺少 shape，标量用 []，未知维数用 null")
+                raise ValueError(f"{name} 缺少 shape，标量用 []，秩未知用 null")
             shape = port["shape"]
             if shape is not None:
                 if not isinstance(shape, (list, tuple)):

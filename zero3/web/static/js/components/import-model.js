@@ -1,5 +1,6 @@
 import {
   localURL,
+  request,
   segment
 } from "../api.js";
 import {
@@ -12,7 +13,7 @@ import {
   submitForm,
   toast
 } from "../ui.js";
-import { rknnPortEditor } from "./rknn-ports.js";
+import { rknnTensorEditor } from "./rknn-tensors.js";
 
 function fileInput(name, accept) {
   return el("input", {
@@ -67,27 +68,33 @@ export function importModel(ctx, model = null, catalog = []) {
   });
   const artifact = fileInput("artifact", ".onnx");
   const label = el("span", {}, "ONNX 模型文件");
-  const ports = rknnPortEditor();
+  const tensors = rknnTensorEditor((file, signal) => {
+    const data = new FormData();
+    data.set("onnx", file);
+    data.set("name", name.value.trim());
+    data.set("version", version.value.trim());
+    return request("/api/models/inspect-onnx", { method: "POST", data, signal });
+  });
+  d.dispose(tensors.dispose);
   const matchVersion = () => model || catalog.find(item => item.name === name.value.trim() &&
     item.version === version.value.trim());
   const initial = model?.backends.includes("cpu") && !model.backends.includes("npu") ? "npu" : "cpu";
 
-  function refreshPorts() {
-    const match = matchVersion();
-    ports.update(routes.value(), match, artifact.files[0], Boolean(match));
+  function refreshTensors() {
+    tensors.update(routes.value(), matchVersion(), artifact.files[0]);
   }
 
   function update(k) {
     artifact.accept = k === "cpu" ? ".onnx" : ".rknn";
     artifact.value = "";
-    label.textContent = k === "cpu" ? "ONNX 模型文件" : "RKNN 模型文件 · RK3566";
-    refreshPorts();
+    label.textContent = k === "cpu" ? "ONNX 模型文件" : "RKNN 编译模型 · RK3566";
+    refreshTensors();
   }
   const routes = backends(initial, ["cpu", "npu"], update);
   update(initial);
-  name.addEventListener("input", refreshPorts);
-  version.addEventListener("input", refreshPorts);
-  artifact.addEventListener("change", refreshPorts);
+  name.addEventListener("input", refreshTensors);
+  version.addEventListener("input", refreshTensors);
+  artifact.addEventListener("change", refreshTensors);
   const icon = visualUpload("icon", "模型图标", ".png,.jpg,.jpeg,.webp,.svg", localURL(model?.icon_url), d);
   const graph = visualUpload("graph", "模型结构图（SVG）", ".svg", localURL(model?.graph_url), d);
   const submit = el("button", {
@@ -101,7 +108,7 @@ export function importModel(ctx, model = null, catalog = []) {
     }, field("模型名称", name), field("版本", version)), routes.node, el("label", {
       class: "field"
     }, label, artifact),
-    ports.node, el("div", {
+    tensors.node, el("div", {
       class: "cols"
     }, icon, graph), model && caption("只更新图标或结构图时可留空模型文件。"), d.error, el("div", {
       class: "modal-foot"
@@ -109,7 +116,7 @@ export function importModel(ctx, model = null, catalog = []) {
   d.body.append(form);
   submitForm(form, submit, d.error, async () => {
     const backend = routes.value(),
-      weights = artifact.files[0],
+      modelFile = artifact.files[0],
       payload = new FormData();
     const modelName = name.value.trim(),
       ver = version.value.trim();
@@ -118,20 +125,20 @@ export function importModel(ctx, model = null, catalog = []) {
       const selected = form.elements.namedItem(kind).files[0];
       if (selected) payload.append(kind, selected);
     }
-    if (!weights) {
+    if (!modelFile) {
       const match = matchVersion();
       if (!match) throw new Error("请选择要导入的模型文件。");
       if (!payload.has("icon") && !payload.has("graph")) throw new Error("请选择要保存的模型文件、图标或结构图。");
       await ctx.write("/api/models/" + segment(match.id), "PATCH", payload);
     } else {
       const suffix = backend === "cpu" ? ".onnx" : ".rknn";
-      if (!weights.name.toLowerCase().endsWith(suffix)) throw new Error("此入口需要 " + suffix +
+      if (!modelFile.name.toLowerCase().endsWith(suffix)) throw new Error("此入口需要 " + suffix +
         " 文件。");
       payload.append("backend", backend);
       payload.append("name", modelName);
       payload.append("version", ver);
-      payload.append("artifact", weights);
-      ports.apply(payload);
+      payload.append("artifact", modelFile);
+      tensors.apply(payload);
       await ctx.write("/api/models", "POST", payload);
     }
     d.close();

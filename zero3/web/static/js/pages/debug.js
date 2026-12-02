@@ -22,6 +22,7 @@ import {
 import {
   tensorPanel
 } from "../components/tensors.js";
+import { shapeText } from "../components/tensor-spec.js";
 import {
   datasetTest
 } from "../components/dataset-test.js";
@@ -117,8 +118,7 @@ export async function debug(ctx) {
   else if (["stopped", "failed"].includes(run.status)) controls.append(button("启动实例", () =>
     deploymentDialog(ctx, m, run), "primary"));
   const inputs = (m.backend_io?.[run?.active_backend || run?.backend] || m.io)?.inputs || [];
-  const targetSpec = inputs.map(p => p.name + " · " + (p.dtype || "") + " " + (Array.isArray(p.shape) ?
-    "[" + p.shape.map(d => d ?? "?").join(", ") + "]" : "未知维度")).join("　/　");
+  const targetSpec = inputs.map(tensor => tensor.name + " · " + tensor.dtype + " " + shapeText(tensor.shape)).join("　/　");
   const file = el("input", {
     type: "file",
     name: "file",
@@ -135,7 +135,7 @@ export async function debug(ctx) {
     role: "alert"
   });
   const form = el("form", {class: "stack sample-form"},
-    field(inputs.length > 1 ? "输入文件（按端口命名的 .npz）" : "输入文件（.npy / .npz）", file),
+    field(inputs.length > 1 ? "输入样本（以输入张量名为键的 .npz）" : "输入样本（.npy / .npz）", file),
     row(submit), err);
   const result = el("div", {class: "debug-results"}, resultPane());
 

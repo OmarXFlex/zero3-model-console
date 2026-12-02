@@ -130,8 +130,8 @@ export function modelTitle(m, compact = false, sub = "") {
     .version)));
 }
 export const backendLabel = k => ({
-  cpu: "CPU · ONNX",
-  npu: "NPU · RKNN"
+  cpu: "CPU · ONNX Runtime",
+  npu: "NPU · RKNN Runtime"
 } [k] || k);
 export function backends(initial, allowed, change = () => {}, reasons = {}) {
   const radios = new Map();

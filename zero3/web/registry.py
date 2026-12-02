@@ -165,7 +165,7 @@ class Registry:
                             "SELECT io FROM artifacts WHERE model_id=? AND backend='cpu'", (mid,)
                         ).fetchone()
                         if not cpu:
-                            raise ServiceError("独立导入 RKNN 需要按编译时顺序填写输入输出规格。")
+                            raise ServiceError("导入 RKNN 需要输入和输出张量信息。请选择源 ONNX 或按编译顺序手动定义张量。")
                         io = json.loads(cpu["io"])
                     db.execute(
                         "INSERT INTO artifacts VALUES(?,?,?,?)",
