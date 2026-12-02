@@ -83,8 +83,7 @@ function resultPane(result, source = "") {
 }
 
 export async function debug(ctx) {
-  const [models, runs, device] = await Promise.all([ctx.get("/api/models"), ctx.get(
-    "/api/deployments"), ctx.get("/api/device")]);
+  const [models, runs] = await Promise.all([ctx.get("/api/models"), ctx.get("/api/deployments")]);
   const root = el("div", {
     class: "content"
   });
@@ -139,7 +138,7 @@ export async function debug(ctx) {
       class: "stack"
     }, field("输入张量文件", file, "单输入可上传 .npy，多输入使用以端口名称为键的 .npz。"), targetSpec && caption(targetSpec),
     row(submit), err);
-  const result = el("div", {}, resultPane());
+  const result = el("div", {class: "debug-results"}, resultPane());
 
   let resultRevision = 0;
 
@@ -160,9 +159,8 @@ export async function debug(ctx) {
     const r = await ctx.write("/api/deployments/" + segment(run.id) + "/infer", "POST", data);
     publish(r, "单样本 " + sample.name);
   });
-  root.append(head("模型调试", "直接查看推理收到和返回的原始张量。"), controls, graphPanel(ctx, m),
-    el("div", {
-      class: "cols"
-    }, panel(el("h2", {}, "单样本推理"), form), datasetTest(ctx, run, device, beginResult)), result);
+  root.classList.add("debug-view");
+  root.append(head("模型调试", null, controls), el("div", {class: "debug-tools"},
+    graphPanel(ctx, m), panel(el("h2", {}, "单样本推理"), form), datasetTest(ctx, run, beginResult)), result);
   return root;
 }

@@ -74,6 +74,7 @@ async function render() {
     else a.removeAttribute("aria-current");
   }
   document.title = routes[key][0] + " · 模型部署台";
+  main.dataset.page = key;
   main.replaceChildren(el("div", {
     class: "loading",
     role: "status"
@@ -103,7 +104,11 @@ async function render() {
   };
   try {
     const result = await routes[key][1](ctx);
-    if (!signal.aborted) main.replaceChildren(result);
+    if (!signal.aborted) {
+      result.classList.add("page-view");
+      main.replaceChildren(result);
+      main.scrollTop = 0;
+    }
   } catch (e) {
     if (!signal.aborted) main.replaceChildren(empty("页面数据读取失败", e.message, button("重新加载", render,
       "primary", "refresh"), key));

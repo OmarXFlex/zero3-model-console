@@ -31,18 +31,30 @@ function rememberJob(id, job) {
   }
 }
 
-export function datasetTest(ctx, run, device, beginResult) {
+export function datasetTest(ctx, run, beginResult) {
   const enabled = run?.status === "running";
-  const path = el("input", {
-    type: "text",
-    required: true,
-    placeholder: device.dataset_root || "输入数据集的本机绝对路径",
-    spellcheck: "false"
+  const maxFiles = 1000;
+  const maxMiB = 256;
+  const limits = "每批最多 " + maxFiles + " 个样本，文件合计最多 " + maxMiB + " MiB。";
+  const files = el("input", {
+    type: "file",
+    name: "files",
+    accept: ".npy,.npz",
+    multiple: true
   });
+  const directory = el("input", {
+    type: "file",
+    "aria-label": "数据集文件夹",
+    webkitdirectory: true,
+    multiple: true,
+    hidden: true
+  });
+  const pickFolder = button("选择文件夹", () => directory.click(), "quiet");
+  const selection = el("p", {class: "caption", "aria-live": "polite"});
   const submit = el("button", {
     type: "submit",
     class: "primary",
-    disabled: !enabled
+    disabled: true
   }, "运行数据集测试");
   const err = el("p", {
       class: "error",
@@ -54,13 +66,44 @@ export function datasetTest(ctx, run, device, beginResult) {
     });
   const form = el("form", {
     class: "stack"
-  }, field("数据集本机路径", path, device.dataset_root ? "管理服务所在主机的数据集目录为 " + device.dataset_root + "。" :
-    "填写管理服务所在主机可读取的样本文件或目录路径。"), row(submit), err);
+  }, field("本地样本文件", files, "可多选 .npy 或 .npz。" + limits),
+    directory, row("webkitdirectory" in directory && pickFolder, submit), selection, err);
   const outer = panel(el("h2", {}, "数据集测试"), form, report);
+  let selected = [];
+  let validSelection = false;
+  let busy = false;
   let nextWatch = 0;
-  async function watch(id, publish = beginResult()) {
+
+  function setBusy(value) {
+    busy = value;
+    files.disabled = directory.disabled = pickFolder.disabled = value;
+    submit.disabled = value || !enabled || !validSelection;
+  }
+
+  function choose(input, other) {
+    if (!input.files.length) return;
+    other.value = "";
+    const picked = Array.from(input.files);
+    selected = picked.filter(file => /\.(npy|npz)$/i.test(file.name));
+    const ignored = picked.length - selected.length;
+    const size = selected.reduce((sum, file) => sum + file.size, 0);
+    const folderName = input === directory ? picked[0].webkitRelativePath.split("/")[0] : "";
+    selection.textContent = (folderName ? folderName + " · " : "") + "已选择 " + selected.length +
+      " 个样本，共 " + (size / 1024**2).toLocaleString("zh-CN", {maximumFractionDigits: 2}) + " MiB" +
+      (ignored ? " · 已跳过 " + ignored + " 个其他格式文件" : "");
+    const exceedsLimit = selected.length > maxFiles || size > maxMiB * 1024**2;
+    validSelection = selected.length > 0 && !exceedsLimit;
+    err.textContent = exceedsLimit ? limits + "请分批选择。" :
+      selected.length ? "" : "所选内容中没有 .npy 或 .npz 样本。";
+    setBusy(busy);
+  }
+  files.onchange = () => choose(files, directory);
+  directory.onchange = () => choose(directory, files);
+
+  async function watch(id, publish = beginResult(), total = 0) {
     const seq = ++nextWatch;
-    submit.disabled = true;
+    setBusy(true);
+    err.textContent = "";
     try {
       let job;
       do {
@@ -72,7 +115,8 @@ export function datasetTest(ctx, run, device, beginResult) {
           const done = progress.done ?? progress.completed ?? progress.processed;
           if (done != null) progressText = " · " + done + (progress.total != null ? " / " + progress
             .total : "");
-        } else if (progress != null) progressText = " · " + progress;
+        } else if (progress != null) progressText = " · 已处理 " + progress +
+          (total ? " / " + total : "") + " 个样本";
         report.replaceChildren(caption("数据集任务 · " + jobStatus(job.status) + progressText));
         if (!terminal(job.status)) await delay(850, ctx.signal);
       } while (!terminal(job.status));
@@ -86,45 +130,54 @@ export function datasetTest(ctx, run, device, beginResult) {
         report.append(summary);
         if (r.preview) {
           const first = r.samples?.find(sample => !sample.error);
-          publish(r.preview, first ? "数据集样本 " + first.name : "数据集首个成功样本");
+          const name = r.preview_name || first?.name;
+          publish(r.preview, name ? "数据集样本 " + name : "数据集首个成功样本");
         }
         if (r.samples?.length) {
           const tbody = el("tbody");
-          for (const s of r.samples) tbody.append(el("tr", {}, el("td", {}, s.name || s.path || "—"),
+          for (const [i, s] of r.samples.entries()) tbody.append(el("tr", {}, el("td", {}, s.index ?? i + 1),
+            el("td", {}, s.name || s.path || "—"),
             el("td", {}, s.error || "推理成功"), el("td", {}, s.elapsed_ms != null ? Number(s
               .elapsed_ms).toFixed(3) : "—")));
           report.append(el("details", {}, el("summary", {}, "样本结果"), el("div", {
             class: "scroll-table"
-          }, el("table", {}, el("thead", {}, el("tr", {}, ["样本", "结果", "耗时 ms"].map(s => el(
+          }, el("table", {}, el("thead", {}, el("tr", {}, ["序号", "样本", "结果", "耗时 ms"].map(s => el(
             "th", {}, s)))), tbody))));
         }
         if (r.samples_truncated) report.append(caption("此处仅预览部分样本，完整结果见测试报告。"));
         if (r.report_url) report.append(row(assetLink(r.report_url, "下载完整测试报告")));
       }
     } catch (e) {
-      if (!ctx.signal.aborted) {
+      if (seq === nextWatch && !ctx.signal.aborted) {
         err.textContent = e.message;
         report.append(button("重新读取任务", () => watch(id), "quiet"));
       }
     } finally {
-      if (seq === nextWatch) submit.disabled = !enabled;
+      if (seq === nextWatch) setBusy(false);
     }
   }
   form.onsubmit = async event => {
     event.preventDefault();
     if (submit.disabled || !run) return;
-    submit.disabled = true;
+    setBusy(true);
     err.textContent = "";
+    report.replaceChildren(caption("正在上传 " + selected.length + " 个样本…"));
     try {
       const publish = beginResult();
-      const job = await ctx.write("/api/deployments/" + segment(run.id) + "/dataset", "POST", {
-        path: path.value.trim()
-      });
+      const data = new FormData();
+      for (const file of selected) data.append("files", file, file.name);
+      if (selected.some(file => file.webkitRelativePath)) {
+        data.set("display_names", JSON.stringify(selected.map(file => file.webkitRelativePath || file.name)));
+      }
+      const job = await ctx.write("/api/deployments/" + segment(run.id) + "/dataset", "POST", data);
       rememberJob(run.id, job.id);
-      await watch(job.id, publish);
+      await watch(job.id, publish, selected.length);
     } catch (e) {
-      if (!ctx.signal.aborted) err.textContent = e.message;
-      submit.disabled = !enabled;
+      if (!ctx.signal.aborted) {
+        err.textContent = e.message;
+        report.replaceChildren();
+        setBusy(false);
+      }
     }
   };
   const old = run && readJob(run.id);

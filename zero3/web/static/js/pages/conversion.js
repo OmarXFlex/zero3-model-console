@@ -9,7 +9,6 @@ import {
   el,
   head,
   panel,
-  row,
   toast
 } from "../ui.js";
 import {
@@ -22,12 +21,12 @@ import {
 import {
   rknnForm
 } from "../components/conversion/rknn.js";
+import { conversionAvailability } from "../components/conversion/availability.js";
 
 export async function conversion(ctx) {
-  const [models, initialJobs, environment] = await Promise.all([
+  const [models, initialJobs] = await Promise.all([
     ctx.get("/api/models"),
-    loadConversions(ctx),
-    ctx.get("/api/conversions/environment").catch(() => null)
+    loadConversions(ctx)
   ]);
   let jobs = initialJobs;
   let watching = false;
@@ -37,12 +36,7 @@ export async function conversion(ctx) {
   };
   const first = onnxForm(ctx, (job, name, version) => queued("onnx", job, name, version));
   const second = rknnForm(ctx, models, (job, name, version) => queued("rknn", job, name, version));
-  const step1 = button("1　导出 ONNX", () => show(1));
-  const step2 = button("2　编译 RKNN", () => show(2));
-  const tabs = el("div", {
-    class: "tabs",
-    "aria-label": "转换步骤"
-  }, step1, step2);
+  const availability = conversionAvailability(ctx, {onnx: first.node, rknn: second.node});
   const list = el("div", {
     class: "stack"
   });
@@ -50,22 +44,13 @@ export async function conversion(ctx) {
     class: "error",
     role: "alert"
   });
-  const history = panel(el("h2", {}, "转换任务"), list, pollError, row(button("刷新任务", refresh, "quiet",
-    "refresh")));
-
-  function show(step) {
-    first.node.hidden = step !== 1;
-    second.node.hidden = step !== 2;
-    step1.setAttribute("aria-pressed", String(step === 1));
-    step2.setAttribute("aria-pressed", String(step === 2));
-  }
+  const history = panel(el("div", {class: "between"}, el("h2", {}, "转换任务"),
+    button("刷新任务", refresh, "quiet", "refresh")), pollError, list);
+  history.classList.add("conversion-history");
 
   function continueWith(job) {
     second.selectExport(job);
-    show(2);
-    second.node.scrollIntoView({
-      block: "start"
-    });
+    second.node.querySelector("select").focus();
   }
 
   function paint() {
@@ -123,16 +108,14 @@ export async function conversion(ctx) {
   }
   second.initialize(jobs);
   paint();
-  show(Number(ctx.params.get("step")) === 2 ? 2 : 1);
+  if (ctx.params.get("step") === "2") requestAnimationFrame(() => {
+    if (second.node.isConnected) second.node.querySelector("select").focus();
+  });
   void watch();
   return el("div", {
-      class: "content"
+      class: "content conversion-view"
     },
-    head("模型转换", "每一步都生成独立的模型文件，可分别下载。"),
-    environment?.docker_cli === false ? el("p", {
-      class: "notice",
-      role: "status"
-    }, "本机转换需要 Docker Linux 引擎及转换镜像，规范和模板可直接查看、下载。") : null,
-    tabs, first.node, second.node, history
+    head("模型转换", null, availability),
+    el("div", {class: "conversion-steps"}, first.node, second.node), history
   );
 }

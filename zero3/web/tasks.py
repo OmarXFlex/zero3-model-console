@@ -1,4 +1,4 @@
-"""Persistent jobs for conversion and testing a host-local dataset."""
+"""Persistent conversion and dataset inference jobs."""
 
 import json
 import os
@@ -6,11 +6,13 @@ import shutil
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import perf_counter
 from uuid import uuid4
 
 from .config import ServiceError, required
 from .conversion.launcher import run_onnx, run_rknn
+from .dataset_uploads import MAX_BYTES, MAX_FILES, STAGING_PREFIX, stage_uploads
 from .edge_runtime import iter_samples
 from .registry import uploaded_file
 from .storage import now
@@ -25,8 +27,14 @@ class Tasks:
             dataset_root,
         )
         self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="zero-job")
+        # A process may stop between receiving files and inserting the queued job.
+        for staging in store.jobs.glob(STAGING_PREFIX + "*"):
+            if staging.is_dir() and not staging.is_symlink():
+                shutil.rmtree(staging)
         interrupted = store.all("SELECT * FROM jobs WHERE status IN ('queued','running')")
         for job in interrupted:
+            if job["kind"] == "dataset":
+                (store.jobs / job["id"] / "samples.partial").unlink(missing_ok=True)
             self._finish(job["id"], "failed", error="管理服务已重启，请重新提交任务。")
             store.log(
                 "dataset" if job["kind"] == "dataset" else "conversion",
@@ -75,25 +83,28 @@ class Tasks:
                     level = "WARNING"
                     if not result["passed"]:
                         status, level, error = "failed", "ERROR", message
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - workers must report converter and driver failures.
                 message = str(exc) or type(exc).__name__
                 status, level, error = "failed", "ERROR", message[:16000]
             finally:
                 guard = self.deps.guard if cleanup else nullcontext()
                 with guard:
-                    if cleanup:
-                        cleanup()
+                    try:
+                        if cleanup:
+                            cleanup()
+                    except OSError as exc:
+                        status, level = "failed", "ERROR"
+                        error = message = f"清理任务临时文件失败：{exc}"
                     self.store.log(stage, level, message, model, job_id=key)
                     self._finish(key, status, result=result, error=error)
 
         try:
+            queued = self.store.job(key)
             self.pool.submit(work)
         except Exception as exc:
             self._finish(key, "failed", error=str(exc))
-            if cleanup:
-                cleanup()
             raise
-        return self.store.job(key)
+        return queued
 
     def conversions(self, kind, form, files):
         key = uuid4().hex
@@ -175,61 +186,86 @@ class Tasks:
             raise ServiceError("转换产物文件不存在。", 404)
         return path
 
-    def dataset(self, dep_id, path):
-        path = required(path, "本机数据集路径", 4096)
-        model = self.deps.acquire_batch(dep_id)
+    def dataset(self, dep_id, path=None, *, uploads=None, max_files=MAX_FILES, max_bytes=MAX_BYTES):
+        if uploads is None:
+            path = required(path, "本机数据集路径", 4096)
         key = uuid4().hex
+        model = self.deps.acquire_batch(dep_id)
+        staging = None
+
+        def cleanup():
+            try:
+                if staging is not None:
+                    staging.cleanup()
+            finally:
+                self.deps.release_batch(dep_id)
+
         try:
-            folder = self.store.jobs / key
-            folder.mkdir()
-
-            def execute():
-                result = {"total": 0, "passed": 0, "failed": 0, "samples": [], "preview": None}
-                start = perf_counter()
-                with (folder / "samples.partial").open("w", encoding="utf-8") as report:
-                    for sample in iter_samples(path, self.dataset_root):
-                        result["total"] += 1
-                        item = {"name": str(sample.relative_to(self.dataset_root))}
-                        try:
-                            data = self.deps.infer(dep_id, sample, model)
-                            item["elapsed_ms"] = data["elapsed_ms"]
-                            if result["preview"] is None:
-                                result["preview"] = data
-                            result["passed"] += 1
-                        except Exception as exc:
-                            item["error"] = str(exc)
-                            result["failed"] += 1
-                            self.store.log(
-                                "dataset",
-                                "ERROR",
-                                item["name"] + " · " + str(exc),
-                                model,
-                                dep_id,
-                                key,
-                            )
-                        report.write(json.dumps(item, ensure_ascii=False, allow_nan=False) + "\n")
-                        if len(result["samples"]) < 100:
-                            result["samples"].append(item)
-                        if result["total"] == 1 or result["total"] % 10 == 0:
-                            with self.store.connect(write=True) as db:
-                                db.execute(
-                                    "UPDATE jobs SET progress=? WHERE id=?", (result["total"], key)
-                                )
-                if not result["total"]:
-                    raise ServiceError("数据集目录内没有 .npy 或 .npz 样本。")
-                os.replace(folder / "samples.partial", folder / "samples.jsonl")
-                result.update(
-                    elapsed_ms=round((perf_counter() - start) * 1000, 3),
-                    samples_truncated=result["total"] > 100,
-                    report_url=f"/api/jobs/{key}/samples",
+            if uploads is None:
+                samples = (
+                    (str(sample.relative_to(self.dataset_root)), sample)
+                    for sample in iter_samples(path, self.dataset_root)
                 )
-                with self.store.connect(write=True) as db:
-                    db.execute("UPDATE jobs SET progress=? WHERE id=?", (result["total"], key))
-                return result
-
+            else:
+                staging = TemporaryDirectory(prefix=STAGING_PREFIX, dir=self.store.jobs)
+                samples = stage_uploads(uploads, Path(staging.name), max_files, max_bytes)
             return self._queue(
-                key, "dataset", model, execute, lambda: self.deps.release_batch(dep_id)
+                key,
+                "dataset",
+                model,
+                lambda: self._test_samples(key, dep_id, model, samples),
+                cleanup,
             )
         except Exception:
-            self.deps.release_batch(dep_id)
+            cleanup()
             raise
+
+    def _test_samples(self, key, dep_id, model, samples):
+        folder = self.store.jobs / key
+        folder.mkdir()
+        partial = folder / "samples.partial"
+        result = {"total": 0, "passed": 0, "failed": 0, "samples": [], "preview": None}
+        start = perf_counter()
+        try:
+            with partial.open("x", encoding="utf-8") as report:
+                for index, (name, sample) in enumerate(samples, 1):
+                    result["total"] = index
+                    item = {"index": index, "name": name}
+                    try:
+                        data = self.deps.infer(dep_id, sample, model)
+                        item["elapsed_ms"] = data["elapsed_ms"]
+                        if result["preview"] is None:
+                            result.update(preview=data, preview_name=name, preview_index=index)
+                        result["passed"] += 1
+                    except Exception as exc:  # noqa: BLE001 - one sample must not abort the batch.
+                        item["error"] = str(exc) or type(exc).__name__
+                        result["failed"] += 1
+                        self.store.log(
+                            "dataset",
+                            "ERROR",
+                            f"#{index} {name} · {item['error']}",
+                            model,
+                            dep_id,
+                            key,
+                        )
+                    report.write(json.dumps(item, ensure_ascii=False, allow_nan=False) + "\n")
+                    if len(result["samples"]) < 100:
+                        result["samples"].append(item)
+                    if index == 1 or index % 10 == 0:
+                        self._dataset_progress(key, index)
+            if not result["total"]:
+                raise ServiceError("数据集内没有 .npy 或 .npz 样本。")
+            os.replace(partial, folder / "samples.jsonl")
+        finally:
+            partial.unlink(missing_ok=True)
+        result.update(
+            elapsed_ms=round((perf_counter() - start) * 1000, 3),
+            samples_truncated=result["total"] > 100,
+            report_url=f"/api/jobs/{key}/samples",
+        )
+        self._dataset_progress(key, result["total"])
+        return result
+
+    def _dataset_progress(self, key, count):
+        with self.store.connect(write=True) as db:
+            db.execute("UPDATE jobs SET progress=? WHERE id=?", (count, key))

@@ -1,6 +1,6 @@
 # ZERO 3W 模型部署台
 
-在 Radxa ZERO 3W 上用浏览器管理多个模型版本，部署时选择 ONNX Runtime CPU 或 RK3566 NPU。管理台提供模型仓库、部署总览、模型调试、模型转换、日志管理和设备管理。
+在 Radxa ZERO 3W 上用浏览器管理多个模型版本，部署时选择 ONNX Runtime CPU 或 RK3566 NPU。模型仓库、部署总览、模型调试、模型转换、日志管理和设备管理各有独立页面。桌面布局把同一功能的操作集中到一屏，较长的表单、张量和日志可以在各自区域内滚动。小屏幕按阅读顺序纵向排列。
 
 ## 新板一键安装
 
@@ -10,7 +10,7 @@
 curl -fsSL --retry 3 https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/main/zero3/web/install.sh -o install-zero3-console.sh && sudo bash install-zero3-console.sh
 ```
 
-安装器启动系统服务，运行真实 ONNX CPU 数值自检，再检查登录后的设备接口。随后构建 PyTorch → ONNX 和 ONNX → RKNN 镜像。任何一步失败都会返回非零状态，终端会保留出错的步骤。重新运行同一命令可继续安装或更新，已有模型、日志、数据集和密码会保留。推理实例重启后可以在部署总览重新启动。
+安装器运行真实 ONNX CPU 数值自检，启动系统服务并检查登录后的设备接口。默认还会构建 PyTorch → ONNX 和 ONNX → RKNN 镜像，检查管理服务能否访问 Docker 和两步所需的本机镜像。安装失败会返回非零状态，终端保留出错的步骤。重新运行同一命令可继续安装或更新，已有模型、日志、数据集和密码会保留。推理实例重启后可以在部署总览重新启动。
 
 在同一局域网打开安装器输出的 `http://板子IP:8765/`。用户名为 `admin`，密码由每台设备第一次安装时随机生成，在板子上用下面的命令查看。
 
@@ -19,6 +19,18 @@ sudo grep '^ZERO_WEB_PASSWORD=' /etc/zero3-model-console.env
 ```
 
 板子只承担推理时可使用 `sudo bash install-zero3-console.sh --runtime-only`。此模式运行仓库、部署、调试、批测、日志管理和设备页，可直接导入在其他机器编译好的 RKNN。完整安装使用 Docker 在独立容器内运行粘贴的代码，服务账户因此需要本机 Docker 访问权。
+
+### Radxa Bookworm KDE B1 验收
+
+目标磁盘镜像是 `rsdk-b1/radxa-zero3_bookworm_kde_b1.output_512.img.xz`。发布方列出了压缩包的 SHA-512。该镜像包含 Debian 12.11、`linux-image-radxa-zero3 6.1.84-10` 和 `rknpu2-rk356x`、`python3-rknnlite2` 2.3.0-1。[Radxa 发布与校验值](https://github.com/radxa-build/radxa-zero3/releases/tag/rsdk-b1)
+
+| 验收环境 | 实际检查 |
+| --- | --- |
+| 原版 B1 磁盘的可写副本，ARM64 虚拟机 | 启动镜像中的 systemd，安装服务、加载 Lite2、登录、启动 CPU 模型、比对原始输入输出、检查批测和持久化。虚拟机使用适配 VirtIO 的 Debian 内核。 |
+| GitHub 原生 ARM64 与 x86_64 Linux | 执行完整一键命令，从头构建两种转换镜像。用微型卷积网络提交两个真实任务，校验下载的 ONNX 数值和 RKNN 文件头，并检查重装能否保留任务和凭据。 |
+| GitHub ARM64 上的同一张 B1 磁盘 | 验证磁盘 SHA-512，只读挂载并用临时可写层启动 B1 用户空间。安装器运行 `--runtime-only`。B1 服务连接同一 ARM64 宿主已构建的 Docker 镜像，执行转换、下载和 API 回归。 |
+
+ZERO 3W 真板上的 NPU 驱动、设备节点、内存容量和实际模型的算子支持，需要在对应硬件上验证。下面的步骤可复测 NPU 后端。[自动验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/workflows/verify.yml)
 
 ### 启用 RK3566 NPU
 
@@ -29,17 +41,17 @@ sudo grep '^ZERO_WEB_PASSWORD=' /etc/zero3-model-console.env
 1. **模型仓库**。选择「导入模型」，填写名称和版本，可上传图标及 SVG 结构图。CPU 入口接收单文件 `.onnx`，NPU 入口接收为 RK3566 编译的 `.rknn`。同一名称和版本可各保存一份，图标按模型共享，架构图按版本保存。
 2. **部署总览**。在仓库点「部署」并选择后端，然后在部署总览点「启动」。运行中、已停止、启动失败和设备失联都有对应状态。运行中切换后端时先停止会话。
 3. **模型调试**。选择版本后同步显示其结构图。上传一个 `.npy` 文件，或上传以各输入端口名为键的 `.npz`。页面绘制模型实际收到和返回的原始张量，显示名称、类型、形状与数值。多维张量可以指定轴和其他轴的坐标。为限制板端传输量，每个张量默认返回存储顺序的前 512 个元素，切片超出范围时会显示提示。
-4. **数据集测试**。把样本放进管理服务主机的 `/var/lib/zero3-model-console/datasets`，在调试页填写该目录、子目录或样本文件的本机路径。目录会递归读取 `.npy` 和 `.npz`。结果给出推理成功数、失败数和首个成功样本的原始张量，可下载逐样本 JSONL 报告。推理成功数表示文件通过了模型推理，如需计算识别准确率还需要标签。
+4. **数据集测试**。在浏览器里从自己的电脑多选 `.npy`、`.npz` 样本，或选择包含样本的文件夹，再点「运行数据集测试」。每批默认最多 1,000 个文件，合计 256 MiB。结果列出成功数、失败数和首个成功样本的原始张量，可下载逐样本 JSONL 报告。成功数统计通过推理的文件，计算识别准确率还需要标签。原有自动化可继续通过 JSON `{"path": "..."}` 提交管理服务主机上的路径。
 5. **删除和日志**。部署总览的「删除」可停止并移除实例。仓库的「删除」移除选定版本及平台托管的模型文件，有实例引用时会提示先移除实例。日志按模型、版本、阶段、级别和关键词查询，保留部署、推理、调试、转换和批测的错误。
 
-### 两个 JSON 输入框怎么填
+### 填写模型构造参数和 RKNN 端口
 
 | 位置 | 何时需要 | 内容 |
 | --- | --- | --- |
-| 模型转换中的构造参数 | `model.py` 用参数决定网络宽度、类别数等时填写。代码自带默认值时保留 `{}`。 | JSON 传给 `build_model(config)` 和 `example_inputs(config)`。模板示例为 `{"features": 4, "classes": 3}`，键由粘贴的代码决定。可选 NPZ 用真实样本替代导出时的示例张量。 |
-| 导入 RKNN 时的端口规范 | 单独导入 RKNN 时提供。同版本已有 ONNX 且端口一致时可复用。 | 按编译顺序填写输入和输出的名称、`dtype`、`shape`。量化类型或布局变化时按实际 RKNN 接口覆盖，可为输入填写 `layout`。 |
+| 模型转换中的构造参数 | `model.py` 根据参数决定网络宽度、类别数等时添加。代码自带默认值时可以留空。 | 每行填写参数名、类型和值。例如分别添加数字 `features = 4` 和 `classes = 3`。表单会将参数传给 `build_model(config)` 和 `example_inputs(config)`，也可使用高级 JSON 编辑。 |
+| 导入 RKNN 时的输入、输出 | 单独导入 RKNN 时提供。同版本已有 ONNX 且端口一致时可复用。 | 按编译顺序逐行填写输入和输出名称、数据类型、形状，必要时指定输入布局。编译改变布局或量化类型时，以实际 RKNN 接口为准。 |
 
-例如，一个名为 `iq` 的二维输入与一个包含 11 个原始值的输出可以这样描述。
+例如，I/Q 模型可添加输入 `iq`，类型选 `float32`，形状填 `128, 2`。再添加输出 `modulation_logits`，形状填 `11`。相同配置也可用高级 JSON 导入。
 
 ```json
 {
@@ -49,6 +61,8 @@ sudo grep '^ZERO_WEB_PASSWORD=' /etc/zero3-model-console.env
 ```
 
 ## 两步模型转换
+
+两步表单与任务记录位于同一页。步骤标题下会分别显示对应镜像是否就绪及原因，安装或修复 Docker 后可以点「检查转换环境」。
 
 1. **PyTorch → ONNX**。页面提供可下载的 `model.py` 模板和填写规范。粘贴模型代码，上传与网络结构匹配的 `.pt` 或 `.pth` `state_dict`。`build_model(config)` 返回模型，`example_inputs(config)` 返回按 `forward` 参数顺序排列的命名张量，`OUTPUT_NAMES` 声明输出名。转换器严格加载参数，以推理模式导出 opset 17，并用 ONNX Runtime 核对示例输出。成功后可单独下载 ONNX。
 2. **ONNX → RKNN**。选择第一步的成功任务、仓库里已有的 ONNX，或上传 ONNX 文件，调用 RKNN-Toolkit2 针对 RK3566 编译。默认使用非量化编译。成功后可单独下载 RKNN，随后在同版本的 NPU 入口导入。编译失败时，第一步的 ONNX 仍可以下载。转换记录会展示具体错误。[Rockchip 工具链](https://github.com/airockchip/rknn-toolkit2)
@@ -60,7 +74,7 @@ sudo grep '^ZERO_WEB_PASSWORD=' /etc/zero3-model-console.env
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r zero3/web/requirements.txt
-.venv/bin/python -m zero3.web --dataset-root /path/to/existing/datasets
+.venv/bin/python -m zero3.web
 ```
 
 打开 [本机部署台](http://127.0.0.1:8765/)。电脑也要执行两步转换时，须安装支持 Linux 容器的 Docker，在项目根目录构建两个镜像。
@@ -78,7 +92,7 @@ sudo journalctl -u zero3-model-console -n 60
 sudo systemctl restart zero3-model-console
 ```
 
-数据目录由 `/etc/zero3-model-console.env` 中的 `ZERO_WEB_HOME` 和 `ZERO_DATASET_ROOT` 控制。更换数据根目录后，应保证账户 `zero3-console` 有读取权限，然后重启服务。登录密码存放在同一份仅 root 可读的文件中。局域网以外访问宜通过 SSH 隧道或 HTTPS 反向代理。
+`/etc/zero3-model-console.env` 中的 `ZERO_WEB_HOME` 控制服务存储位置，`ZERO_DATASET_ROOT` 控制路径批测 API 可读取的目录。网页直接上传浏览器所选的样本文件。登录密码存放在同一份仅 root 可读的文件中。局域网以外访问宜通过 SSH 隧道或 HTTPS 反向代理。
 
 较大模型可以在内存更多的 Linux 工作站上编译，再把生成的 RKNN 导入板子。分离管理端与推理端时，在板端设置 `ZERO_AGENT_TOKEN` 后运行 `python -m zero3.web --agent --host 127.0.0.1 --port 8766`，在管理机执行 `ssh -N -L 18766:127.0.0.1:8766 用户名@板子地址`。管理机设置 `ZERO_AGENT_URL=http://127.0.0.1:18766` 和相同的 `ZERO_AGENT_TOKEN` 后启动服务，数据集路径始终由管理机解析。
 

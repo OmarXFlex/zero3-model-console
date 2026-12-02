@@ -105,6 +105,17 @@ if [[ $full == 1 ]]; then
   if ! command -v docker >/dev/null; then install_packages docker.io; fi
   systemctl enable --now docker
   usermod -aG docker "$account"
+  for stage in onnx rknn; do
+    echo "正在准备 $stage 转换镜像，首次构建需要网络和磁盘空间。"
+    docker build -f "$module/conversion/Dockerfile.$stage" -t "zero3-web-$stage:1" "$module/conversion"
+  done
+  (
+    cd "$release"
+    set -a
+    . "$config"
+    set +a
+    runuser -u "$account" -- "$venv/bin/python" -m zero3.web.board.verify converters
+  )
 fi
 
 previous=
@@ -122,7 +133,11 @@ health() (
   set -a
   . "$config"
   set +a
-  "$venv/bin/python" -m zero3.web.board.verify http
+  if [[ $full == 1 ]]; then
+    "$venv/bin/python" -m zero3.web.board.verify http-full
+  else
+    "$venv/bin/python" -m zero3.web.board.verify http
+  fi
 )
 if ! systemctl restart "$unit" || ! health; then
   if [[ -d $previous && $previous != "$release" ]]; then
@@ -136,10 +151,3 @@ address=$(hostname -I | awk '{print $1}')
 echo "管理台地址 http://${address:-127.0.0.1}:8765/，用户名 admin。"
 echo "在板上执行 sudo grep '^ZERO_WEB_PASSWORD=' $config 查看登录密码。"
 echo "数据集目录 $state/datasets"
-if [[ $full == 1 ]]; then
-  for stage in onnx rknn; do
-    echo "正在准备 $stage 转换镜像，首次构建需要网络和磁盘空间。"
-    docker build -f "$module/conversion/Dockerfile.$stage" -t "zero3-web-$stage:1" "$module/conversion"
-  done
-  echo "ONNX 与 RKNN 转换镜像已就绪。"
-fi

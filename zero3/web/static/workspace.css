@@ -1,0 +1,201 @@
+.debug-tools,
+.conversion-steps {
+  display: grid;
+  align-items: start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.debug-tools {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.conversion-steps {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+
+.conversion-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .65rem;
+}
+.stage-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .4rem;
+}
+.stage-heading details[open] {
+  max-width: 35rem;
+}
+.stage-heading summary.chip {
+  display: list-item;
+  list-style-position: inside;
+}
+
+.conversion-steps .code-edit {
+  min-height: 7rem;
+  height: 8rem;
+}
+
+.conversion-view .form-actions {
+  background: var(--paper);
+  padding-top: .35rem;
+  border-top: 1px solid var(--line);
+}
+
+.conversion-history .job {
+  padding: .5rem 0;
+}
+
+.debug-tools h2,
+.conversion-steps h2 {
+  font-size: 1.24rem;
+}
+
+@media (min-width: 860px) and (min-height: 630px) {
+  .shell {
+    height: 100dvh;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .sidebar {
+    height: 100%;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  #workspace {
+    height: 100%;
+    overflow: auto;
+    padding: clamp(1rem, 2.4vw, 2.3rem);
+  }
+
+  .page-view {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 1rem;
+    min-height: 0;
+  }
+
+  .page-view > .page-head {
+    flex: none;
+    margin: 0;
+    align-items: center;
+  }
+
+  .page-head h1 {
+    font-size: clamp(1.8rem, 2.7vw, 2.6rem);
+  }
+
+  .page-view > .grid,
+  [data-page=deployments] .page-view > .panel,
+  [data-page=logs] .page-view > .panel:last-child,
+  [data-page=device] .page-view > .panel {
+    align-content: start;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  [data-page=logs] .scroll-table {
+    max-height: 100%;
+  }
+
+  [data-page=logs] thead {
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+  }
+
+  .debug-tools,
+  .conversion-steps {
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .debug-tools {
+    flex: 0 1 auto;
+    max-height: 49%;
+  }
+
+  .debug-tools > .panel,
+  .debug-results,
+  .conversion-history {
+    overflow: auto;
+    min-height: 0;
+  }
+
+  .debug-tools .graph-viewport {
+    display: grid;
+    align-items: center;
+  }
+
+  .debug-results {
+    flex: 1 1 12rem;
+  }
+
+  .debug-results .cols {
+    align-items: start;
+  }
+
+  .conversion-steps {
+    flex: 1 1 auto;
+  }
+
+  .conversion-steps > .panel {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    min-height: 0;
+    padding: 1rem;
+    gap: .65rem;
+  }
+
+  .conversion-steps form {
+    overflow: auto;
+    min-height: 0;
+    padding: 0 .35rem .2rem .14rem;
+    gap: .55rem;
+  }
+
+  .conversion-steps .code-edit {
+    min-height: 4.5rem;
+    height: clamp(4.5rem, 11vh, 7rem);
+  }
+
+  .conversion-history {
+    flex: none;
+    max-height: 22%;
+    padding: .65rem 1rem;
+    gap: .4rem;
+  }
+
+  .conversion-history > .between {
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+  }
+}
+
+@media (min-width: 860px) and (max-width: 940px) and (min-height: 630px) {
+  .shell {
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .sidebar {
+    height: auto;
+  }
+}
+
+@media (max-width: 859px) {
+  .debug-tools,
+  .conversion-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .conversion-view .form-actions {
+    position: static;
+  }
+}

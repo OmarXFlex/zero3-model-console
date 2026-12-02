@@ -39,6 +39,13 @@ jobs:
           db = sqlite3.connect("/var/lib/zero3-model-console/state/state.sqlite3")
           assert set(db.execute("SELECT kind FROM jobs WHERE status='succeeded'")) == {("onnx",), ("rknn",)}
           PY
+      - name: Test the Radxa ZERO 3 Bookworm KDE B1 disk image
+        if: runner.arch == 'ARM64'
+        timeout-minutes: 25
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y systemd-container
+          sudo bash zero3/web/tests/verify_radxa_b1.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/radxa-b1"
       - uses: actions/upload-artifact@v4
         with:
           name: model-example-${{ runner.arch }}

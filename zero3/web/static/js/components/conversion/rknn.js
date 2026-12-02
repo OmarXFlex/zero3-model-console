@@ -7,7 +7,6 @@ import {
   el,
   field,
   panel,
-  row,
   select,
   submitForm
 } from "../../ui.js";
@@ -56,7 +55,8 @@ export function rknnForm(ctx, models, onQueued) {
     class: "stack"
   }, field("ONNX 来源", source), ...Object.values(fields), el("div", {
     class: "cols"
-  }, field("模型名称", b), field("版本", w)), caption("目标芯片为 RK3566。"), err2, row(submit2), progress2);
+  }, field("模型名称", b), field("版本", w)), caption("目标芯片为 RK3566。"), err2,
+    el("div", {class: "row form-actions"}, submit2), progress2);
   second.append(el("h2", {}, "第二步　ONNX 转 RKNN"), form2);
 
   function defaults() {

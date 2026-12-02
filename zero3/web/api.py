@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from flask import Flask, g, jsonify, request, send_file
 from werkzeug.exceptions import HTTPException
 
+from . import dataset_uploads
 from .config import ServiceError, Settings
 from .conversion.launcher import converter_environment
 from .deployments import Deployments
@@ -20,7 +21,12 @@ from .tasks import Tasks
 def create_app(settings=None):
     settings = settings or Settings.load()
     app = Flask(__name__, static_folder="static", static_url_path="/static")
-    app.config.update(MAX_CONTENT_LENGTH=1024**3, MAX_FORM_MEMORY_SIZE=2 * 1024**2)
+    app.config.update(
+        MAX_CONTENT_LENGTH=1024**3,
+        MAX_FORM_MEMORY_SIZE=2 * 1024**2,
+        DATASET_MAX_FILES=dataset_uploads.MAX_FILES,
+        DATASET_MAX_BYTES=dataset_uploads.MAX_BYTES,
+    )
     if not settings.password:
         app.config["TRUSTED_HOSTS"] = ["localhost", "127.0.0.1", "[::1]"]
     app.json.ensure_ascii = False
@@ -196,7 +202,14 @@ def create_app(settings=None):
     @app.post("/api/deployments/<key>/dataset")
     def dataset(key):
         context("dataset", key)
-        return jsonify(tasks.dataset(key, body().get("path"))), 202
+        if request.is_json:
+            return jsonify(tasks.dataset(key, body().get("path"))), 202
+        if request.mimetype != "multipart/form-data":
+            raise ServiceError("请使用文件上传表单提交 .npy 或 .npz 样本。", 415)
+        max_files, max_bytes = app.config["DATASET_MAX_FILES"], app.config["DATASET_MAX_BYTES"]
+        with dataset_uploads.read_form(request, max_files, max_bytes) as uploads:
+            job = tasks.dataset(key, uploads=uploads, max_files=max_files, max_bytes=max_bytes)
+        return jsonify(job), 202
 
     @app.post("/api/conversions/<kind>")
     def conversion(kind):

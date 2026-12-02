@@ -1,0 +1,82 @@
+.ce-editor,
+.ce-visual,
+.ce-list,
+.ce-port-list,
+.ce-port-row {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: .85rem;
+}
+
+.ce-editor [hidden],
+.ce-editor[hidden],
+.ce-editor .ce-list:empty {
+  display: none;
+}
+
+.ce-editor .caption,
+.ce-editor .ce-error {
+  font-size: max(16px, 1rem);
+}
+
+.ce-editor .ce-param-row,
+.ce-editor .ce-port-row {
+  padding: .85rem;
+  border: 1px solid var(--line, #cdd8e3);
+  border-radius: .65rem;
+}
+
+.ce-editor .ce-param-row,
+.ce-editor .ce-port-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
+  align-items: end;
+  gap: .7rem;
+  min-width: 0;
+}
+
+.ce-editor .ce-port-head,
+.ce-editor .ce-tools,
+.ce-editor .ce-modebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+
+.ce-editor .ce-port-head {
+  justify-content: space-between;
+}
+
+.ce-editor .ce-port-head h4 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.ce-editor .ce-tools button,
+.ce-editor .ce-modebar button,
+.ce-editor .ce-remove {
+  padding: .35rem .65rem;
+  font-size: max(16px, .96rem);
+}
+
+.ce-editor .ce-mode {
+  justify-self: start;
+}
+
+.ce-editor .ce-source {
+  min-height: 9rem;
+  font: .98rem/1.5 ui-monospace, monospace;
+}
+
+.ce-editor .ce-null {
+  display: block;
+  padding: .65rem 0;
+}
+
+.ce-editor .ce-error {
+  margin: 0;
+  color: var(--danger, #a53436);
+  overflow-wrap: anywhere;
+}

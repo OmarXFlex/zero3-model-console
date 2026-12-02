@@ -7,6 +7,7 @@ import {
   row,
   submitForm
 } from "../../ui.js";
+import { parameterEditor } from "./parameters.js";
 
 const template = "/api/template/model.py";
 const draft = {
@@ -59,15 +60,7 @@ export function onnxForm(ctx, onQueued) {
     name: "sample",
     accept: ".npz"
   });
-  const config = el("textarea", {
-    name: "config",
-    rows: 3,
-    spellcheck: "false",
-    value: draft.config
-  });
-  config.oninput = () => {
-    draft.config = config.value;
-  };
+  const config = parameterEditor(draft.config, text => { draft.config = text; });
   const err1 = el("p", {
       class: "error",
       role: "alert"
@@ -93,20 +86,17 @@ export function onnxForm(ctx, onQueued) {
       fill.disabled = false;
     }
   });
-  const docs = el("div", {
-      class: "stack"
-    }, el("h3", {}, "model.py 规范"), el("ul", {
+  const docs = el("details", {}, el("summary", {}, "model.py 规范"), el("ul", {
         class: "section-list"
       },
       el("li", {}, el("code", {}, "build_model(config)"), " 返回模型实例，参数名与权重文件匹配。"),
       el("li", {}, el("code", {}, "example_inputs(config)"), " 返回名称到示例张量的字典，键的顺序对应 forward 的位置参数。"),
-      el("li", {}, el("code", {}, "OUTPUT_NAMES"), " 按 forward 返回的张量顺序声明输出名。")),
-    row(assetLink(template, "下载 model.py 模板"), fill));
-  const advanced = el("details", {}, el("summary", {}, "高级选项（可选） · 构造参数与示例输入"), el("div", {
+      el("li", {}, el("code", {}, "OUTPUT_NAMES"), " 按 forward 返回的张量顺序声明输出名。")));
+  const advanced = el("details", {}, el("summary", {}, "构造参数与示例输入（可选）"), el("div", {
       class: "stack"
     },
-    field("构造参数 JSON（可选）", config,
-      "此对象传给 build_model(config) 和 example_inputs(config)。保留 {} 即使用 model.py 中的默认参数。只有代码读取的参数才会生效。"),
+    el("p", { class: "caption" }, "构造参数传给 build_model(config) 和 example_inputs(config)。留空即沿用代码中的默认值。"),
+    config.node,
     field("示例输入 .npz（可选）", sample,
       "默认使用 example_inputs(config) 生成的张量。上传 .npz 会替换本次导出的示例数值，文件须包含全部同名输入。")));
   const submit1 = el("button", {
@@ -117,18 +107,14 @@ export function onnxForm(ctx, onQueued) {
     class: "stack"
   }, el("div", {
     class: "cols"
-  }, a.node, v.node), docs, field("粘贴 model.py 代码", editor), field("原始权重", weights,
-    "支持 PyTorch state_dict 的 .pth 或 .pt 文件。"), advanced, err1, row(submit1), progress1);
+  }, a.node, v.node), field("粘贴 model.py 代码", editor), row(docs, assetLink(template, "下载 model.py 模板"), fill),
+    field("原始权重（state_dict · .pth / .pt）", weights), advanced, err1,
+    el("div", { class: "row form-actions" }, submit1), progress1);
   first.append(el("h2", {}, "第一步　PyTorch 转 ONNX"), form1);
   submitForm(form1, submit1, err1, async () => {
     let parsed;
-    try {
-      parsed = JSON.parse(config.value.trim() || "{}");
-    } catch {
-      throw new Error("构造参数需为有效的 JSON 对象。");
-    }
-    if (!parsed || Array.isArray(parsed) || typeof parsed !== "object") throw new Error(
-      "构造参数需为 JSON 对象。");
+    try { parsed = config.value(); }
+    catch (error) { advanced.open = true; throw error; }
     if (!editor.value.trim()) throw new Error("请粘贴完整的 model.py 代码。");
     const data = new FormData();
     data.set("name", a.input.value.trim());

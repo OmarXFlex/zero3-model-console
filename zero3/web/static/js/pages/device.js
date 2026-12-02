@@ -12,8 +12,7 @@ export async function device(ctx) {
   const d = await ctx.get("/api/device");
   const pairs = [
     ["设备名称", d.name || "—"],
-    ["目标平台", d.target || "—"],
-    ["数据集根目录", d.dataset_root || "未配置"]
+    ["目标平台", d.target || "—"]
   ];
   const box = panel(el("div", {
     class: "between"
