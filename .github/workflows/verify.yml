@@ -18,14 +18,27 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install and start the service
-        run: sudo bash zero3/web/install.sh
+      - name: Install from the published script on a fresh host
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/zero3/web/install.sh" -o install-zero3-console.sh
+          sudo env ZERO_CONSOLE_REF="$GITHUB_SHA" bash install-zero3-console.sh
       - name: Run integration regressions
         run: /opt/zero3-model-console/current/venv/bin/python -m unittest discover -s zero3/web/tests -v
       - name: Verify two real model conversions and downloads
         run: |
           sudo bash -c 'set -a; . /etc/zero3-model-console.env; set +a
           /opt/zero3-model-console/current/venv/bin/python zero3/web/tests/verify_containers.py "$1"' bash "$RUNNER_TEMP/conversion-example"
+      - name: Reinstall and check credentials and completed jobs
+        run: |
+          sudo cp /etc/zero3-model-console.env /root/zero-console-before.env
+          sudo bash zero3/web/install.sh --runtime-only
+          sudo cmp /root/zero-console-before.env /etc/zero3-model-console.env
+          sudo /usr/bin/python3 - <<'PY'
+          import sqlite3
+          db = sqlite3.connect("/var/lib/zero3-model-console/state/state.sqlite3")
+          assert set(db.execute("SELECT kind FROM jobs WHERE status='succeeded'")) == {("onnx",), ("rknn",)}
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: model-example-${{ runner.arch }}

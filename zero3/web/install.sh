@@ -48,10 +48,12 @@ if [[ -f $here/board/verify.py && -f $here/api.py ]]; then
 elif [[ -f $here/zero3/web/board/verify.py ]]; then
   module=$here/zero3/web
 else
-  archive_url=https://codeload.github.com/OmarXFlex/zero3-model-console/tar.gz/refs/heads/main
-  curl --fail --show-error --location --retry 3 "$archive_url" -o "$scratch/source.tar.gz"
-  tar -xzf "$scratch/source.tar.gz" -C "$scratch"
-  module=$scratch/zero3-model-console-main/zero3/web
+  revision=${ZERO_CONSOLE_REF:-refs/heads/main}
+  archive_url=https://codeload.github.com/OmarXFlex/zero3-model-console/tar.gz
+  curl --fail --show-error --location --retry 3 "$archive_url/$revision" -o "$scratch/source.tar.gz"
+  mkdir "$scratch/source"
+  tar -xzf "$scratch/source.tar.gz" --strip-components=1 -C "$scratch/source"
+  module=$scratch/source/zero3/web
 fi
 [[ -f $module/board/verify.py && -f $module/board/zero3-model-console.service ]] || { echo "下载的安装源码不完整。" >&2; exit 1; }
 
