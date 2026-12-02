@@ -4,6 +4,8 @@
 
 **[图文使用指南](docs/user-guide.md)** · **[系统架构手册](docs/architecture.md)**
 
+离线 PDF 已嵌入中文字体、示例张量曲线和架构图。[下载使用指南 PDF](https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/main/output/pdf/zero3w-user-guide.pdf) · [下载架构手册 PDF](https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/main/output/pdf/zero3w-architecture.pdf)
+
 ## 新板一键安装
 
 **v0.3.0** 在已经启动的操作系统上安装模型部署台和一个 RKNN 转换镜像。同一镜像提供 PyTorch → ONNX 和 ONNX → RKNN 两步转换。安装目标是已联网的 64 位 Radxa OS 或 Debian，包括 ZERO 3W Bookworm KDE B1。安装器使用 systemd、APT 和 Python 3.9–3.12。首次安装需要网络和足够存放 Docker 基础层、两套工具依赖及模型文件的磁盘空间。安装器按需补齐应用依赖，复用兼容的本地转换镜像。[安装与转换验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/workflows/verify.yml)

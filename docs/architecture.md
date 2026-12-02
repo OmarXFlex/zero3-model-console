@@ -1,5 +1,7 @@
 # ZERO 3W 模型部署台架构手册
 
+需要离线阅读时可打开已嵌入组件图和时序图的 [PDF 版](../output/pdf/zero3w-architecture.pdf)。
+
 默认安装在一台 ZERO 3W 上。systemd 管理一个 Web 服务，推理会话由服务进程持有。转换请求到达时，服务从同一个 `zero3-web-rknn:2` 镜像启动临时容器。这样既能复用板上的 NPU 驱动，又能独立维护导出器和编译器的 Python 依赖。
 
 ## 一次请求经过哪些模块
