@@ -1,0 +1,33 @@
+name: Install and convert
+on:
+  push:
+    branches: [main]
+    paths: ["zero3/**", ".github/workflows/verify.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install and start the service
+        run: sudo bash zero3/web/install.sh
+      - name: Run integration regressions
+        run: /opt/zero3-model-console/current/venv/bin/python -m unittest discover -s zero3/web/tests -v
+      - name: Verify two real model conversions and downloads
+        run: |
+          sudo bash -c 'set -a; . /etc/zero3-model-console.env; set +a
+          /opt/zero3-model-console/current/venv/bin/python zero3/web/tests/verify_containers.py "$1"' bash "$RUNNER_TEMP/conversion-example"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model-example-${{ runner.arch }}
+          path: ${{ runner.temp }}/conversion-example/
+          retention-days: 7

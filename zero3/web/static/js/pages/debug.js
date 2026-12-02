@@ -1,0 +1,168 @@
+import {
+  localURL,
+  sameId,
+  segment
+} from "../api.js";
+import {
+  backendLabel,
+  badge,
+  button,
+  caption,
+  el,
+  empty,
+  field,
+  head,
+  identity,
+  modal,
+  panel,
+  row,
+  select,
+  submitForm
+} from "../ui.js";
+import {
+  tensorPanel
+} from "../components/tensors.js";
+import {
+  datasetTest
+} from "../components/dataset-test.js";
+import {
+  importModel
+} from "../components/import-model.js";
+import {
+  deploymentDialog
+} from "../components/deploy.js";
+import {
+  statusName
+} from "./deployments.js";
+
+function graphPanel(ctx, m) {
+  const url = localURL(m.graph_url);
+  if (!url) return panel(el("h2", {}, "模型结构图"), caption("此模型版本尚未上传结构图。"), row(button("上传 SVG 结构图", () =>
+    importModel(ctx, m), "quiet")));
+
+  function expanded() {
+    const d = modal(m.name + " · " + m.version + " · 结构图", {
+      wide: true
+    });
+    const zoom = select([
+      ["100", "适应宽度"],
+      ["150", "放大 150%"],
+      ["200", "放大 200%"],
+      ["300", "放大 300%"]
+    ], "100", "结构图缩放");
+    const img = el("img", {
+      src: url,
+      alt: m.name + " 模型结构图"
+    });
+    zoom.onchange = () => {
+      img.style.width = zoom.value + "%";
+    };
+    d.body.append(field("缩放", zoom), el("div", {
+      class: "graph-viewport enlarged"
+    }, img));
+  }
+  return panel(el("div", {
+    class: "between"
+  }, el("h2", {}, "模型结构图"), button("展开结构图", expanded, "quiet")), el("div", {
+    class: "graph-viewport"
+  }, el("img", {
+    src: url,
+    alt: m.name + " " + m.version + " 模型结构图"
+  })));
+}
+
+function resultPane(result, source = "") {
+  return el("div", {
+      class: "stack"
+    }, result && Number.isFinite(result.elapsed_ms) ? caption(source + " · 推理耗时 " + Number(result
+      .elapsed_ms
+      .toFixed(3)) + " ms") : null,
+    el("div", {
+      class: "cols"
+    }, tensorPanel("原始输入", result?.inputs), tensorPanel("原始输出", result?.outputs)));
+}
+
+export async function debug(ctx) {
+  const [models, runs, device] = await Promise.all([ctx.get("/api/models"), ctx.get(
+    "/api/deployments"), ctx.get("/api/device")]);
+  const root = el("div", {
+    class: "content"
+  });
+  if (!models.length) {
+    root.append(head("模型调试"), empty("先选择一个模型版本", "导入并部署模型后，即可对实际输入和输出进行调试。", button("打开模型仓库", () => ctx
+      .go("models"), "primary"), "debug"));
+    return root;
+  }
+  const m = models.find(x => sameId(x.id, ctx.params.get("model"))) || models[0];
+  const available = runs.filter(r => sameId(r.model_id, m.id));
+  const run = available.find(r => sameId(r.id, ctx.params.get("deployment"))) || available.find(r => r
+    .status === "running") || available[0];
+  const pick = select(models.map(x => [x.id, x.name + " " + x.version]), m.id, "调试模型");
+  pick.onchange = () => ctx.go("debug", {
+    model: pick.value
+  });
+  const controls = row(identity(m, true), pick);
+  if (available.length > 1) {
+    const chosen = select(available.map(r => [r.id, backendLabel(r.active_backend || r.backend) +
+      " · " + statusName(r.status) + " · " + String(r.id).slice(0, 8)
+    ]), run.id, "部署实例");
+    chosen.onchange = () => ctx.go("debug", {
+      model: m.id,
+      deployment: chosen.value
+    });
+    controls.append(chosen);
+  }
+  if (run) controls.append(badge(backendLabel(run.active_backend || run.backend)), badge(statusName(run
+    .status), run.status === "running" ? "live" : ""));
+  if (!run) controls.append(button("部署模型", () => deploymentDialog(ctx, m), "primary"));
+  else if (["stopped", "failed"].includes(run.status)) controls.append(button("启动实例", () =>
+    deploymentDialog(ctx, m, run), "primary"));
+  const inputs = (m.backend_io?.[run?.active_backend || run?.backend] || m.io)?.inputs || [];
+  const targetSpec = inputs.map(p => p.name + " · " + (p.dtype || "") + " " + (Array.isArray(p.shape) ?
+    "[" + p.shape.map(d => d ?? "?").join(", ") + "]" : "未知维度")).join("　/　");
+  const file = el("input", {
+    type: "file",
+    name: "file",
+    accept: ".npy,.npz",
+    required: true
+  });
+  const submit = el("button", {
+    type: "submit",
+    class: "primary",
+    disabled: run?.status !== "running"
+  }, "运行单样本");
+  const err = el("p", {
+    class: "error",
+    role: "alert"
+  });
+  const form = el("form", {
+      class: "stack"
+    }, field("输入张量文件", file, "单输入可上传 .npy，多输入使用以端口名称为键的 .npz。"), targetSpec && caption(targetSpec),
+    row(submit), err);
+  const result = el("div", {}, resultPane());
+
+  let resultRevision = 0;
+
+  function beginResult() {
+    const revision = ++resultRevision;
+    result.replaceChildren(resultPane());
+    return (values, source) => {
+      if (!ctx.signal.aborted && revision === resultRevision) result.replaceChildren(resultPane(
+        values, source));
+    };
+  }
+  submitForm(form, submit, err, async () => {
+    if (!run) throw new Error("先部署并启动此模型。");
+    const publish = beginResult();
+    const sample = file.files[0];
+    const data = new FormData();
+    data.set("file", sample);
+    const r = await ctx.write("/api/deployments/" + segment(run.id) + "/infer", "POST", data);
+    publish(r, "单样本 " + sample.name);
+  });
+  root.append(head("模型调试", "直接查看推理收到和返回的原始张量。"), controls, graphPanel(ctx, m),
+    el("div", {
+      class: "cols"
+    }, panel(el("h2", {}, "单样本推理"), form), datasetTest(ctx, run, device, beginResult)), result);
+  return root;
+}

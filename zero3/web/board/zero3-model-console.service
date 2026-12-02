@@ -1,0 +1,19 @@
+[Unit]
+Description=ZERO 3W model deployment console
+After=network.target
+
+[Service]
+Type=simple
+User=zero3-console
+Group=zero3-console
+EnvironmentFile=/etc/zero3-model-console.env
+WorkingDirectory=/opt/zero3-model-console/current
+ExecStart=/opt/zero3-model-console/current/venv/bin/python -m zero3.web --host 0.0.0.0 --port 8765
+Restart=on-failure
+RestartSec=3
+UMask=0027
+NoNewPrivileges=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target

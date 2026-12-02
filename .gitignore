@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.zero-web/
+.build/
+.env
+*.sqlite3*
+*.pth
+*.pt
+*.npz
+*.npy
+*.onnx
+*.rknn
+!Dockerfile.onnx
+!Dockerfile.rknn
