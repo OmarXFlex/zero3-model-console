@@ -12,7 +12,7 @@ FROM base AS optimizer
 RUN mkdir /wheels && if [ "$(dpkg --print-architecture)" = arm64 ]; then \
       apt-get update && apt-get install -y --no-install-recommends \
         g++ make cmake python3-dev protobuf-compiler libprotobuf-dev \
-      && python3 -m pip install --no-cache-dir 'setuptools==69.5.1' 'wheel==0.43.0' \
+      && python3 -m pip install --no-cache-dir 'setuptools==69.5.1' 'wheel==0.43.0' 'pytest-runner==6.0.1' \
       && MAX_JOBS=1 ONNX_OPT_USE_SYSTEM_PROTOBUF=1 CMAKE_ARGS=-DONNX_USE_PROTOBUF_SHARED_LIBS=ON \
         python3 -m pip wheel --no-cache-dir --no-deps --no-build-isolation --wheel-dir /wheels 'onnxoptimizer==0.3.8'; \
     fi

@@ -7,6 +7,7 @@ import json
 import os
 import subprocess
 import time
+from contextlib import closing
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -32,8 +33,8 @@ def request(path, fields=None):
     headers = {"Authorization": "Basic " + encoded}
     body = None
     if fields is not None:
-        with EnvironBuilder(
-            method="POST", data=fields, content_type="multipart/form-data"
+        with closing(
+            EnvironBuilder(method="POST", data=fields, content_type="multipart/form-data")
         ) as builder:
             env = builder.get_environ()
             body = env["wsgi.input"].read()
