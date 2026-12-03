@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-assets=https://github.com/OmarXFlex/zero3-model-console/releases/download/v0.3.0
+revision=${ZERO_CONSOLE_REF:-refs/heads/main}
+archive=https://codeload.github.com/OmarXFlex/zero3-model-console/tar.gz
 stage='准备板端自检'
 scratch=
 
@@ -21,17 +22,20 @@ if [[ $(id -u) != 0 ]]; then
 fi
 scratch=$(mktemp -d /tmp/zero3-update-npu.XXXXXXXX)
 
+stage='下载部署台和 NPU 示例'
+echo '正在下载部署台源码和配套示例…'
+curl -fsSL --retry 3 "$archive/$revision" -o "$scratch/source.tar.gz"
+mkdir "$scratch/source"
+tar --extract --gzip --file="$scratch/source.tar.gz" --directory="$scratch/source" --strip-components=1 --no-same-owner
+rm -f -- "$scratch/source.tar.gz"
+
 stage='更新部署台'
 echo '正在更新部署台…'
-curl -fsSL --retry 3 "$assets/install.sh" -o "$scratch/install.sh"
-ZERO_CONSOLE_REF="${ZERO_CONSOLE_REF:-refs/heads/main}" bash "$scratch/install.sh"
+bash "$scratch/source/zero3/web/install.sh"
 systemctl is-active zero3-model-console.service
 
-stage='下载 NPU 示例'
-echo '正在下载 NPU 自检示例…'
-curl -fsSL --retry 3 "$assets/conv-demo-rk3566.zip" -o "$scratch/example.zip"
 stage='解压 NPU 示例'
-python3 -m zipfile -e "$scratch/example.zip" "$scratch"
+python3 -m zipfile -e "$scratch/source/docs/examples/conv-demo-rk3566.zip" "$scratch"
 chmod 0711 "$scratch"
 chmod 0644 "$scratch/check.rknn" "$scratch/sample.npz"
 

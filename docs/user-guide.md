@@ -4,7 +4,7 @@
 
 ## 跑通第一个模型
 
-[下载卷积示例 ZIP](https://github.com/OmarXFlex/zero3-model-console/releases/download/v0.3.0/conv-demo-rk3566.zip) 并解压。
+[下载卷积示例 ZIP](https://github.com/OmarXFlex/zero3-model-console/releases/download/v0.4.0/conv-demo-rk3566.zip) 并解压。
 
 1. **模型仓库** →「导入模型」。填名称和版本，选 CPU，上传 `check.onnx`。
 2. 在模型卡点「部署」，到**部署总览**点「启动」，确认状态为「运行中」。

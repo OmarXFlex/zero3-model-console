@@ -1,18 +1,18 @@
-name: Publish ZERO 3W v0.3.0
+name: Publish ZERO 3W release
 on:
   push:
-    branches: [release/v0.3.0]
-    paths: [docs/releases/v0.3.0.md]
+    branches: ['release/v*']
+    paths: ['docs/releases/v*.md']
   workflow_dispatch:
 
 permissions: {}
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/release/v0.3.0'
+    if: startsWith(github.ref, 'refs/heads/release/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 8
-    concurrency: publish-zero3-v0.3.0
+    concurrency: publish-zero3-${{ github.ref_name }}
     permissions:
       actions: read
       contents: write
@@ -25,10 +25,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag=v0.3.0
-          verified=$(gh run list --workflow verify.yml --branch main --commit "$GITHUB_SHA" \
-            --status success --json databaseId --jq '.[0].databaseId // empty')
-          [[ -n "$verified" ]] || { echo "This commit has not passed install and conversion tests."; exit 1; }
+          tag=${GITHUB_REF_NAME#release/}
+          [[ $tag =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          notes="$RUNNER_TEMP/$tag.md"
+          cp "docs/releases/$tag.md" "$notes"
+          checks=()
+          for workflow in verify.yml browser-regression.yml; do
+            url=$(gh run list --workflow "$workflow" --branch main --commit "$GITHUB_SHA" \
+              --status success --json url --jq '.[0].url // empty')
+            [[ -n $url ]] || { echo "This commit has not passed $workflow on main."; exit 1; }
+            checks+=("$url")
+          done
+          printf '\n[安装与转换验收](%s) · [Chromium 网页回归](%s)\n' "${checks[@]}" >> "$notes"
 
           remote_tag=$(git ls-remote --tags origin "refs/tags/$tag")
           if [[ -n "$remote_tag" ]]; then
@@ -40,9 +48,10 @@ jobs:
             [[ $(gh release view "$tag" --json targetCommitish --jq .targetCommitish) == "$GITHUB_SHA" ]]
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
-              --title "v0.3.0 · ZERO 3W 模型部署台" --notes-file docs/releases/v0.3.0.md
+              --title "$tag · ZERO 3W 模型部署台" --notes-file "$notes"
           fi
-          gh release upload "$tag" --clobber zero3/web/install.sh \
+          gh release upload "$tag" --clobber zero3/web/install.sh zero3/web/board/update-and-check-npu.sh \
             output/pdf/zero3w-user-guide.pdf output/pdf/zero3w-architecture.pdf \
+            output/pdf/zero3w-how-it-works.pdf output/pdf/zero3w-hardware-reference.pdf \
             docs/examples/conv-demo-rk3566.zip
-          gh release edit "$tag" --draft=false --latest
+          gh release edit "$tag" --notes-file "$notes" --draft=false --latest

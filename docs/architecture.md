@@ -51,4 +51,4 @@ flowchart TD
 | --- | --- | --- |
 | 版本、实例、任务、日志 | 模型、图标、结构图 | 转换文件、批测报告 |
 
-[安装与转换验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/runs/47006562853) · [分机部署命令](https://github.com/OmarXFlex/zero3-model-console/blob/v0.3.0/README.md#运行维护)
+[安装与转换验收记录](https://github.com/OmarXFlex/zero3-model-console/releases/tag/v0.4.0) · [分机部署命令](https://github.com/OmarXFlex/zero3-model-console/blob/v0.3.0/README.md#运行维护)

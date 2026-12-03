@@ -13,7 +13,7 @@
   <a href="docs/user-guide.md">使用手册</a> ·
   <a href="docs/how-it-works.md">一页看懂部署原理</a> ·
   <a href="docs/architecture.md">系统架构</a> ·
-  <a href="https://github.com/OmarXFlex/zero3-model-console/releases/tag/v0.3.0">v0.3.0 安装包与示例</a> ·
+  <a href="https://github.com/OmarXFlex/zero3-model-console/releases/tag/v0.4.0">v0.4.0 安装包与示例</a> ·
   <a href="https://docs.radxa.com/en/zero/zero3">ZERO 3W 规格</a> ·
   <a href="output/pdf/zero3w-hardware-reference.pdf" title="板卡接口、RK3566 芯片架构和板级硬件框图">硬件参考 PDF</a>
 </p>
@@ -28,7 +28,7 @@
 在已装好 64 位 Radxa OS Bookworm KDE B1 的板上执行，安装或更新到当前主分支。默认包含转换镜像。
 
 ```bash
-release=https://github.com/OmarXFlex/zero3-model-console/releases/download/v0.3.0
+release=https://github.com/OmarXFlex/zero3-model-console/releases/download/v0.4.0
 curl -fsSL --retry 3 "$release/install.sh" -o install-zero3-console.sh &&
   sudo env ZERO_CONSOLE_REF=refs/heads/main bash install-zero3-console.sh
 ```

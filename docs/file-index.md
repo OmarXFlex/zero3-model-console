@@ -151,7 +151,7 @@
 | [`ruff.toml`](../ruff.toml) | Python 静态检查规则 |
 | [`.github/workflows/verify.yml`](../.github/workflows/verify.yml) | 在 x86_64、ARM64 和 B1 用户空间验收安装与转换 |
 | [`.github/workflows/browser-regression.yml`](../.github/workflows/browser-regression.yml) | 在主分支推送和拉取请求时运行网页端回归 |
-| [`.github/workflows/release.yml`](../.github/workflows/release.yml) | 发布 v0.3.0 安装脚本、手册和示例 |
+| [`.github/workflows/release.yml`](../.github/workflows/release.yml) | 从已验收的提交发布安装脚本、自检脚本、手册和示例 |
 
 </details>
 
@@ -167,6 +167,7 @@
 | [`docs/user-guide.md`](user-guide.md) | 用一个样本走通部署与推理 |
 | [`docs/architecture.md`](architecture.md) | 查看服务分工、代码入口和数据位置 |
 | [`docs/releases/v0.3.0.md`](releases/v0.3.0.md) | v0.3.0 功能、安装与验证说明 |
+| [`docs/releases/v0.4.0.md`](releases/v0.4.0.md) | v0.4.0 新增功能、问题修复与升级命令 |
 | [`docs/examples/conv-demo-rk3566.zip`](examples/conv-demo-rk3566.zip) | 合成示例的代码、权重、模型和输入 |
 | [`docs/images/zero3w-console-banner.png`](images/zero3w-console-banner.png) | README 封面的部署流程示意图 |
 | [`docs/images/model-backends.svg`](images/model-backends.svg) | 模型转换与 CPU、NPU 加载路径 |

@@ -48,7 +48,7 @@ if [[ -f $here/board/verify.py && -f $here/api.py ]]; then
 elif [[ -f $here/zero3/web/board/verify.py ]]; then
   module=$here/zero3/web
 else
-  revision=${ZERO_CONSOLE_REF:-refs/tags/v0.3.0}
+  revision=${ZERO_CONSOLE_REF:-refs/tags/v0.4.0}
   archive_url=https://codeload.github.com/OmarXFlex/zero3-model-console/tar.gz
   curl --fail --show-error --location --retry 3 "$archive_url/$revision" -o "$scratch/source.tar.gz"
   mkdir "$scratch/source"
