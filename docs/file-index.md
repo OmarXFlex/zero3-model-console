@@ -168,6 +168,7 @@
 | [`docs/architecture.md`](architecture.md) | 查看服务分工、代码入口和数据位置 |
 | [`docs/releases/v0.3.0.md`](releases/v0.3.0.md) | v0.3.0 功能、安装与验证说明 |
 | [`docs/examples/conv-demo-rk3566.zip`](examples/conv-demo-rk3566.zip) | 合成示例的代码、权重、模型和输入 |
+| [`docs/images/zero3w-console-banner.png`](images/zero3w-console-banner.png) | README 封面的部署流程示意图 |
 | [`docs/images/model-backends.svg`](images/model-backends.svg) | 模型转换与 CPU、NPU 加载路径 |
 | [`docs/images/onnx-conv-graph.svg`](images/onnx-conv-graph.svg) | 示例 ONNX 的输入、卷积节点、权重与输出 |
 | [`docs/images/inference-data-flow.svg`](images/inference-data-flow.svg) | 模型和样本进入实例后的数据流向 |
