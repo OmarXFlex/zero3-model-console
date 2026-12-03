@@ -25,7 +25,8 @@ class ConversionFixtures:
         self.allow_compile = Event()
 
     def export(self, job_dir):
-        if (job_dir / "model.py").read_text(encoding="utf-8") == FAILING_SOURCE:
+        source = (job_dir / "model.py").read_text(encoding="utf-8").strip()
+        if source == FAILING_SOURCE:
             raise RuntimeError(EXPORT_ERROR)
         if not self.allow_export.wait(timeout=30):
             raise TimeoutError("Browser did not release ONNX export")
