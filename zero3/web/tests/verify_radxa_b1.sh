@@ -72,6 +72,9 @@ guest bash -eu -c '
   . /etc/zero3-model-console.env
   set +a
   venv/bin/python -m zero3.web.board.verify http-full
-  venv/bin/python /qa/zero3/web/tests/verify_containers.py /tmp/b1-conversions
+  printf "B1_RESOURCE app_disk_bytes=%s venv_disk_bytes=%s\n" \
+    "$(du -sB1 . | cut -f1)" "$(du -sB1 "$(readlink -f venv)" | cut -f1)"
+  docker image inspect --format "B1_RESOURCE converter_image_bytes={{.Size}}" zero3-web-rknn:2
+  venv/bin/python /qa/zero3/web/tests/verify_containers.py /tmp/b1-conversions --report-resources
 ' bash "$shared"
 guest /opt/zero3-model-console/current/venv/bin/python -m unittest discover -s zero3/web/tests -v

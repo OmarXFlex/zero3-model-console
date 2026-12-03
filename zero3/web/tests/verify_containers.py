@@ -67,7 +67,36 @@ def convert(stage, fields):
     return job["id"], request(job["download_url"])
 
 
-def main(destination):
+def report_sample_rss(onnx_file, sample_bytes, sample):
+    pid = subprocess.check_output(
+        ["systemctl", "show", "-p", "MainPID", "--value", "zero3-model-console.service"],
+        text=True,
+    ).strip()
+    status = Path(f"/proc/{pid}/status")
+
+    def rss_kib():
+        for line in status.read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1])
+        raise RuntimeError("Could not read the service process RSS")
+
+    unloaded = rss_kib()
+    model = request("/api/models", {
+        "name": "B1 resource sample", "version": "1", "backend": "cpu",
+        "artifact": (io.BytesIO(onnx_file), "check.onnx"),
+    })
+    deployment = request("/api/deployments", metadata={"model_id": model["id"], "backend": "cpu"})
+    endpoint = "/api/deployments/" + deployment["id"]
+    request(endpoint + "/start", metadata={})
+    try:
+        result = request(endpoint + "/infer", {"file": (io.BytesIO(sample_bytes), "sample.npz")})
+        np.testing.assert_allclose(result["outputs"][0]["values"], (sample * 0.5 - 1).ravel())
+        print(f"B1_RESOURCE idle_rss_kib={unloaded} sample_cpu_rss_kib={rss_kib()}")
+    finally:
+        request(endpoint + "/stop", metadata={})
+
+
+def main(destination, *, report_resources=False):
     destination.mkdir(exist_ok=True, parents=True)
     script = (
         "import sys,torch; "
@@ -118,9 +147,13 @@ def main(destination):
     print(
         f"Validated both HTTP downloads: {len(onnx_file)} ONNX bytes and {len(rknn_file)} RKNN bytes."
     )
+    if report_resources:
+        report_sample_rss(onnx_file, sample_bytes, sample)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("destination", type=Path)
-    main(parser.parse_args().destination)
+    parser.add_argument("--report-resources", action="store_true")
+    args = parser.parse_args()
+    main(args.destination, report_resources=args.report_resources)
