@@ -45,7 +45,7 @@ sudo grep '^ZERO_WEB_PASSWORD=' /etc/zero3-model-console.env
 curl -fsSL --retry 3 https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/main/zero3/web/board/update-and-check-npu.sh -o update-and-check-npu.sh && sudo bash update-and-check-npu.sh
 ```
 
-### 资源占用
+## 资源占用
 
 | 服务内存（RSS） | 磁盘空间 |
 | --- | --- |
@@ -65,3 +65,16 @@ ARM64 CI 在 Bookworm KDE B1 用户空间运行小型 ONNX 卷积模型，表中
 - 镜像大小取自 Docker。系统、Docker 引擎、构建缓存和用户数据另计。
 
 </details>
+
+## 后续更新计划（Roadmap）
+
+- [ ] **操作流程测试与优化**
+  - 开展系统功能测试与用户操作便捷性测试。
+  - 优化模型上传、转换、部署、切换及推理测试的完整操作流程。
+  - 简化操作步骤，完善异常提示与操作引导，降低系统使用门槛。
+
+- [ ] **Web 界面重新设计**
+  - 重新设计系统整体 UI/UX，统一视觉风格与交互规范。
+  - 优化页面布局、功能模块划分及信息展示层级。
+  - 完善模型管理、设备状态、推理性能及测试结果的可视化展示。
+  - 提升系统界面的美观性、易用性与交互体验，打造简洁、专业的边缘 AI 模型部署平台。
