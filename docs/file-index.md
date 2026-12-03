@@ -136,6 +136,9 @@
 | [`test_conversion_readiness.py`](../zero3/web/tests/test_conversion_readiness.py) | 测试镜像就绪状态及板端自检 |
 | [`verify_containers.py`](../zero3/web/tests/verify_containers.py) | 从已安装的服务转换并下载两个产物 |
 | [`verify_radxa_b1.sh`](../zero3/web/tests/verify_radxa_b1.sh) | 在指定 B1 镜像的 ARM64 用户空间验收 |
+| [`browser/test_console.py`](../zero3/web/tests/browser/test_console.py) | 在 Chromium 验证模型导入、部署启停、转换状态和批测报告 |
+| [`browser/fixtures.py`](../zero3/web/tests/browser/fixtures.py) | 启动隔离的管理服务，控制转换任务状态 |
+| [`browser/requirements.txt`](../zero3/web/tests/browser/requirements.txt) | 固定浏览器测试所用的 Playwright 版本 |
 
 **配置与发布**　仓库根目录
 
@@ -146,6 +149,7 @@
 | [`.gitignore`](../.gitignore) | 排除本机环境、运行数据和权重 |
 | [`ruff.toml`](../ruff.toml) | Python 静态检查规则 |
 | [`.github/workflows/verify.yml`](../.github/workflows/verify.yml) | 在 x86_64、ARM64 和 B1 用户空间验收安装与转换 |
+| [`.github/workflows/browser-regression.yml`](../.github/workflows/browser-regression.yml) | 在主分支推送和拉取请求时运行网页端回归 |
 | [`.github/workflows/release.yml`](../.github/workflows/release.yml) | 发布 v0.3.0 安装脚本、手册和示例 |
 
 </details>

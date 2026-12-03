@@ -1,0 +1,35 @@
+name: Browser regression
+on:
+  push:
+    branches: [main]
+    paths: ["zero3/**", "docs/examples/conv-demo-rk3566.zip", ".github/workflows/browser-regression.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["zero3/**", "docs/examples/conv-demo-rk3566.zip", ".github/workflows/browser-regression.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  chromium:
+    name: Chromium end-to-end
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install test dependencies
+        run: >-
+          python -m pip install
+          -c zero3/web/board/constraints.txt
+          -r zero3/web/requirements.txt
+          -r zero3/web/tests/browser/requirements.txt
+      - name: Install headless Chromium
+        run: python -m playwright install --with-deps --only-shell chromium
+      - name: Run browser regressions
+        run: python -m unittest discover -s zero3/web/tests/browser -v
