@@ -1,52 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="936" height="356" viewBox="0 0 936 356" role="img" aria-labelledby="title desc">
-  <title id="title">模型注册、单样本推理与批测数据流</title>
-  <desc id="desc">模型注册后启动会话。单个 NPY 或 NPZ 经过校验、推理后返回预览。多个本地样本经后台任务逐个复用会话，写入 JSONL 报告。</desc>
-  <rect x="1" y="1" width="934" height="354" rx="14" fill="#ffffff" stroke="#c5d5dc" stroke-width="1.5" />
-  <text x="135" y="36" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#405d6f">输入</text>
-  <text x="460" y="36" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#405d6f">服务怎样处理</text>
-  <text x="782" y="36" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#405d6f">输出</text>
-  <rect x="18" y="55" width="230" height="66" rx="9" fill="#f5f8fa" stroke="#c5d5dc" stroke-width="1.5" />
-  <text x="133.0" y="85.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#173449">模型文件与版本</text>
-  <text x="133.0" y="111.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">单文件 ONNX / RKNN</text>
-  <rect x="312" y="55" width="296" height="66" rx="9" fill="#e4f4ee" stroke="#c5d5dc" stroke-width="1.5" />
-  <text x="460.0" y="85.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#096c62">登记模型版本</text>
-  <text x="460.0" y="111.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">文件、后端与张量规格</text>
-  <rect x="665" y="55" width="253" height="66" rx="9" fill="#eaf2fb" stroke="#c5d5dc" stroke-width="1.5" />
-  <text x="791.5" y="85.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#245686">版本记录与模型文件</text>
-  <text x="791.5" y="111.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">SQLite 及 objects/</text>
-  <polyline points="248,88 310,88" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
-  <polygon points="310.00,88.00 301.18,92.72 301.18,83.28" fill="#096c62" />
-  <polyline points="608,88 663,88" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
-  <polygon points="663.00,88.00 654.18,92.72 654.18,83.28" fill="#096c62" />
-  <rect x="18" y="157" width="230" height="66" rx="9" fill="#f5f8fa" stroke="#c5d5dc" stroke-width="1.5" />
-  <text x="133.0" y="187.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#173449">单个样本</text>
-  <text x="133.0" y="213.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">.npy / 命名 .npz</text>
-  <rect x="312" y="157" width="296" height="66" rx="9" fill="#e4f4ee" stroke="#c5d5dc" stroke-width="1.5" />
-  <text x="460.0" y="187.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#096c62">校验张量并调用会话</text>
-  <text x="460.0" y="213.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">名称、类型、形状</text>
-  <rect x="665" y="157" width="253" height="66" rx="9" fill="#eaf2fb" stroke="#c5d5dc" stroke-width="1.5" />
-  <text x="791.5" y="187.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#245686">网页原始张量预览</text>
-  <text x="791.5" y="213.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">输入、输出和推理耗时</text>
-  <polyline points="248,190 310,190" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
-  <polygon points="310.00,190.00 301.18,194.72 301.18,185.28" fill="#096c62" />
-  <polyline points="608,190 663,190" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
-  <polygon points="663.00,190.00 654.18,194.72 654.18,185.28" fill="#096c62" />
-  <rect x="18" y="259" width="230" height="66" rx="9" fill="#f5f8fa" stroke="#c5d5dc" stroke-width="1.5" />
-  <text x="133.0" y="289.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#173449">多个样本</text>
-  <text x="133.0" y="315.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">本机文件或文件夹</text>
-  <rect x="312" y="259" width="296" height="66" rx="9" fill="#e4f4ee" stroke="#c5d5dc" stroke-width="1.5" />
-  <text x="460.0" y="289.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#096c62">后台批测任务</text>
-  <text x="460.0" y="315.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">逐文件调用同一个会话</text>
-  <rect x="665" y="259" width="253" height="66" rx="9" fill="#eaf2fb" stroke="#c5d5dc" stroke-width="1.5" />
-  <text x="791.5" y="289.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="20" font-weight="700" text-anchor="middle" fill="#245686">统计与逐样本报告</text>
-  <text x="791.5" y="315.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">samples.jsonl</text>
-  <polyline points="248,292 310,292" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
-  <polygon points="310.00,292.00 301.18,296.72 301.18,287.28" fill="#096c62" />
-  <polyline points="608,292 663,292" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
-  <polygon points="663.00,292.00 654.18,296.72 654.18,287.28" fill="#096c62" />
-  <polyline points="460,122 460,155" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
-  <polygon points="460.00,155.00 455.28,146.18 464.72,146.18" fill="#096c62" />
-  <text x="474" y="145" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="16" font-weight="400" text-anchor="start" fill="#405d6f">启动时加载</text>
-  <polyline points="460,259 460,225" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
-  <polygon points="460.00,225.00 464.72,233.82 455.28,233.82" fill="#096c62" />
+<svg xmlns="http://www.w3.org/2000/svg" width="936" height="202" viewBox="0 0 936 202" role="img" aria-labelledby="title desc">
+  <title id="title">从模型和本地样本到推理结果</title>
+  <desc id="desc">启动模型版本后，实例校验上传的本地样本并运行推理。单样本返回原始输入、输出和耗时，批测逐文件记录耗时或错误。</desc>
+  <rect x="1" y="1" width="934" height="200" rx="14" fill="#ffffff" stroke="#c5d5dc" stroke-width="1.5" />
+  <rect x="18" y="19" width="213" height="69" rx="9" fill="#f5f8fa" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="124.5" y="50.5" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#173449">模型版本</text>
+  <text x="124.5" y="76.5" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">ONNX 或 RKNN</text>
+  <rect x="18" y="113" width="213" height="69" rx="9" fill="#f5f8fa" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="124.5" y="144.5" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#173449">本地样本</text>
+  <text x="124.5" y="170.5" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">.npy 或 .npz</text>
+  <rect x="348" y="66" width="231" height="69" rx="9" fill="#e4f4ee" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="463.5" y="97.5" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#096c62">推理实例</text>
+  <text x="463.5" y="123.5" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">校验张量后运行</text>
+  <rect x="664" y="19" width="254" height="69" rx="9" fill="#eaf2fb" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="791.0" y="50.5" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="23" font-weight="700" text-anchor="middle" fill="#245686">单样本结果</text>
+  <text x="791.0" y="76.5" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">原始输入、输出和耗时</text>
+  <rect x="664" y="113" width="254" height="69" rx="9" fill="#eaf2fb" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="791.0" y="144.5" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#245686">批测报告 · JSONL</text>
+  <text x="791.0" y="170.5" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">逐文件记录耗时或错误</text>
+  <polyline points="231,54 285,54 285,85 346,85" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="346.00,85.00 337.18,89.72 337.18,80.28" fill="#096c62" />
+  <polyline points="231,148 285,148 285,116 346,116" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="346.00,116.00 337.18,120.72 337.18,111.28" fill="#096c62" />
+  <polyline points="579,85 622,85 622,54 662,54" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="662.00,54.00 653.18,58.72 653.18,49.28" fill="#096c62" />
+  <polyline points="579,116 622,116 622,148 662,148" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="662.00,148.00 653.18,152.72 653.18,143.28" fill="#096c62" />
+  <text x="264" y="43" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#096c62">启动</text>
+  <text x="264" y="174" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#096c62">上传</text>
 </svg>

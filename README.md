@@ -2,7 +2,7 @@
 
 在一个网页里转换、部署和切换 Radxa ZERO 3W 上的模型，并查看原始推理结果。CPU 运行 ONNX，RK3566 NPU 运行 RKNN。
 
-[使用手册](docs/user-guide.md) · [项目原理、数据流与文件索引](docs/how-it-works.md) · [系统架构](docs/architecture.md) · [v0.3.0 安装包与示例](https://github.com/OmarXFlex/zero3-model-console/releases/tag/v0.3.0)
+[使用手册](docs/user-guide.md) · [一页看懂部署原理](docs/how-it-works.md) · [系统架构](docs/architecture.md) · [v0.3.0 安装包与示例](https://github.com/OmarXFlex/zero3-model-console/releases/tag/v0.3.0)
 
 ## 新板一键安装
 
