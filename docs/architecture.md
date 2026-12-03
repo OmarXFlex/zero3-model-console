@@ -1,38 +1,36 @@
-# ZERO 3W 模型部署台架构手册
+# 系统架构
 
-板上常驻一个由 systemd 管理的 Web 服务。CPU、NPU 推理使用板端运行库，两步模型转换按需启动 Docker 容器。[离线 PDF](../output/pdf/zero3w-architecture.pdf)
+ZERO 3W 上的 Web 服务由 systemd 管理。每个模型版本最多有一个部署实例。[下载单页 PDF](../output/pdf/zero3w-architecture.pdf)
 
-## 1. 请求如何流转
+## 请求如何执行
 
 ```mermaid
-flowchart TB
-    UI["浏览器"] --> API["管理服务 · HTTP API"]
-    API --> REG["模型仓库"]
-    API --> DEP["部署实例"]
-    API --> JOB["后台任务"]
-    REG --> DB["SQLite 与文件目录"]
-    DEP --> RUN["推理会话 · CPU 或 NPU"]
-    JOB -->|用已启动的实例批测| DEP
-    JOB --> IMG["转换容器 · 导出 ONNX / 编译 RKNN"]
+flowchart TD
+    web["浏览器"] --> api["管理服务 · Flask"]
+    api -->|单样本推理| run["部署实例"]
+    api -->|批测或转换| jobs["后台任务"]
+    jobs -->|逐样本推理| run
+    run --> runtime["CPU · ONNX Runtime<br/>NPU · RKNN Lite2"]
+    jobs -->|转换| image["Docker 镜像<br/>PyTorch → ONNX → RKNN"]
 ```
 
-**推理**由部署实例持有会话。CPU 加载 ONNX，RK3566 NPU 通过 Lite2 加载 RKNN。**转换**使用同一个镜像中的两套 Python 环境，每一步有独立的任务和下载文件。
+批测复用已启动的会话，模型只需加载一次。ONNX 导出和 RKNN 编译共用镜像，各用独立的 Python 环境。
 
-## 2. 改动应该放在哪里
+## 代码入口
 
-| 职责 | 代码入口 | 负责的工作 |
+| 要改什么 | 从这里开始 |
+| --- | --- |
+| 页面与 HTTP 接口 | [前端页面](../zero3/web/static/js/pages) · [api.py](../zero3/web/api.py) |
+| 模型导入与版本 | [registry.py](../zero3/web/registry.py) |
+| 实例启停与推理 | [deployments.py](../zero3/web/deployments.py) · [运行时](../zero3/web/edge_runtime) |
+| 后台任务 | [调度](../zero3/web/tasks.py) · [批测](../zero3/web/dataset_jobs.py) · [转换](../zero3/web/conversion) |
+
+## 数据存在哪里
+
+默认目录为 `/var/lib/zero3-model-console/state/`。
+
+| `state.sqlite3` | `objects/` | `jobs/` |
 | --- | --- | --- |
-| 页面与 HTTP | [页面](../zero3/web/static/js/pages)、[API](../zero3/web/api.py) | 页面收集输入，API 验证请求并调用业务模块。 |
-| 模型与存储 | [模型仓库](../zero3/web/registry.py)、[存储](../zero3/web/storage.py) | 管理版本、后端文件和张量声明，记录元数据与日志。 |
-| 部署与推理 | [实例](../zero3/web/deployments.py)、[目标设备](../zero3/web/target.py)、[运行时](../zero3/web/edge_runtime) | 实例管理启停，目标设备执行调用，运行时匹配张量并推理。 |
-| 批测与转换 | [调度](../zero3/web/tasks.py)、[批测](../zero3/web/dataset_jobs.py)、[转换](../zero3/web/conversion) | 调度器跟踪状态，批测逐样本出报告，转换器发布产物。 |
+| 版本、实例、任务、日志 | 模型、图标、结构图 | 转换文件、批测报告 |
 
-## 3. 数据存在哪里
-
-- `/opt/zero3-model-console/current` 指向当前程序版本。`/etc/zero3-model-console.env` 保存登录密码和目录配置。
-- `/var/lib/zero3-model-console/state/` 保存业务数据。其中 `state.sqlite3` 存版本、实例、任务和日志，`objects/` 存模型及图片，`jobs/` 存转换文件和报告。
-- 每个模型版本最多一个部署实例。批测期间实例保持运行，同一时刻执行一个转换容器。服务重启后，中断任务会记录为失败，可重新提交。
-
-## 4. 如何验证
-
-用配套示例检查 CPU 输出，分别下载 ONNX 和 RKNN，再在 ZERO 3W 上运行 NPU 数值自检。自动验收覆盖原生 ARM64、x86_64 和指定 B1 用户空间，板载 NPU 的运行结果由真板验证。[验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/workflows/verify.yml) · [真板自检](../README.md#启用-rk3566-npu)
+[安装与转换验收记录](https://github.com/OmarXFlex/zero3-model-console/actions/runs/47006562853) · [分机部署命令](https://github.com/OmarXFlex/zero3-model-console/blob/v0.3.0/README.md#运行维护)
