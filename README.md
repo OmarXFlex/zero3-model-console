@@ -25,3 +25,17 @@ sudo grep '^ZERO_WEB_PASSWORD=' /etc/zero3-model-console.env
 ```bash
 curl -fsSL --retry 3 https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/main/zero3/web/board/update-and-check-npu.sh -o update-and-check-npu.sh && sudo bash update-and-check-npu.sh
 ```
+
+### ZERO 3W 硬件
+
+**板卡与接口**　USB-C、microSD、40 针 GPIO 等接口的位置。
+
+![Radxa ZERO 3W 正反面与接口标注](docs/images/zero3w-board-interfaces.png)
+
+**RK3566 芯片架构**　四核 Cortex-A55、NPU 和多媒体处理模块。
+
+![Rockchip RK3566 系统架构框图](docs/images/rk3566-soc-block-diagram.png)
+
+**板级硬件框图**　RK3566 与供电、存储及外设的连接。
+
+![Radxa ZERO 3W 板级硬件参考框图](docs/images/zero3w-board-block-diagram.png)

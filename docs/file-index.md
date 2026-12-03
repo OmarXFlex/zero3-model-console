@@ -174,6 +174,9 @@
 | [`docs/images/import-tensors.png`](images/import-tensors.png) | RKNN 输入、输出张量的导入界面 |
 | [`docs/images/debug-values.png`](images/debug-values.png) | 调试页的原始输入与输出 |
 | [`docs/images/dataset-test.png`](images/dataset-test.png) | 本地文件批测及逐样本结果 |
+| [`docs/images/zero3w-board-interfaces.png`](images/zero3w-board-interfaces.png) | ZERO 3W 正反面及接口位置 |
+| [`docs/images/rk3566-soc-block-diagram.png`](images/rk3566-soc-block-diagram.png) | RK3566 芯片架构 |
+| [`docs/images/zero3w-board-block-diagram.png`](images/zero3w-board-block-diagram.png) | ZERO 3W 板级硬件参考框图 |
 | [`output/pdf/zero3w-how-it-works.pdf`](../output/pdf/zero3w-how-it-works.pdf) | 单页部署原理 PDF |
 | [`output/pdf/zero3w-user-guide.pdf`](../output/pdf/zero3w-user-guide.pdf) | 单页使用手册 PDF |
 | [`output/pdf/zero3w-architecture.pdf`](../output/pdf/zero3w-architecture.pdf) | 单页系统架构 PDF |
