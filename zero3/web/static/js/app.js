@@ -27,26 +27,34 @@ import {
   device
 } from "./pages/device.js";
 
+import { dashboard } from "./pages/dashboard.js";
+import { settings } from "./pages/settings.js";
+
 const routes = {
-  models: ["模型仓库", library],
-  deployments: ["部署总览", deployments],
-  debug: ["模型调试", debug],
+  home: ["首页", dashboard],
+  models: ["模型管理", library],
   conversion: ["模型转换", conversion],
+  deployments: ["部署运行", deployments],
+  dataset: ["数据集测试", ctx => debug({...ctx, mode: "dataset"})],
+  monitor: ["推理监控", ctx => debug({...ctx, mode: "monitor"})],
+  settings: ["系统设置", settings],
+  debug: ["模型调试", debug],
   logs: ["日志管理", logs],
   device: ["设备管理", device]
 };
 const nav = document.getElementById("navigation"),
   main = document.getElementById("workspace");
-for (const [key, [name]] of Object.entries(routes)) nav.append(el("a", {
+const visible = ["home", "models", "conversion", "deployments", "dataset", "monitor", "settings"];
+for (const key of visible) nav.append(el("a", {
   href: "#/" + key,
   "data-route": key
-}, icon(key), name));
+}, icon(key), routes[key][0]));
 let controller;
 
 function currentRoute() {
   const [raw, query = ""] = location.hash.replace(/^#\/?/, "").split("?");
   return {
-    key: Object.hasOwn(routes, raw) ? raw : "models",
+    key: Object.hasOwn(routes, raw) ? raw : "home",
     params: new URLSearchParams(query)
   };
 }
@@ -70,7 +78,7 @@ async function render() {
     params
   } = currentRoute();
   for (const a of nav.children) {
-    if (a.dataset.route === key) a.setAttribute("aria-current", "page");
+    if (a.dataset.route === ({debug:"monitor", logs:"settings", device:"settings"}[key] || key)) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   document.title = routes[key][0] + " · 模型部署台";

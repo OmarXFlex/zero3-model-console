@@ -8,6 +8,7 @@ import {
   caption,
   el,
   head,
+  icon,
   panel,
   toast
 } from "../ui.js";
@@ -115,7 +116,11 @@ export async function conversion(ctx) {
   return el("div", {
       class: "content conversion-view"
     },
-    head("模型转换", null, availability),
+    head("模型转换", "按需从 PyTorch 导出 ONNX，再为 RK3566 编译 RKNN。已有 ONNX 时可直接执行第二步。", availability),
+    el("div",{class:"panel conversion-flow"},
+      el("div",{},icon("file",28),el("span",{},el("strong",{},"PyTorch"),caption("model.py + state_dict"))),
+      icon("arrow",25),el("div",{},icon("network",28),el("span",{},el("strong",{},"ONNX"),caption("CPU 可直接部署"))),
+      icon("arrow",25),el("div",{},icon("device",28),el("span",{},el("strong",{},"RKNN"),caption("RK3566 NPU")))),
     el("div", {class: "conversion-steps"}, first.node, second.node), history
   );
 }

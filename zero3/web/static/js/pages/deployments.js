@@ -13,6 +13,10 @@ import {
   head,
   modelTitle,
   row,
+  caption,
+  panel,
+  select,
+  field,
   toast
 } from "../ui.js";
 import {
@@ -58,9 +62,25 @@ async function observe(ctx, initial, feedback) {
 }
 export async function deployments(ctx) {
   const [runs, models] = await Promise.all([ctx.get("/api/deployments"), ctx.get("/api/models")]);
-  const root = el("div", {}, head("部署总览", runs.length + " 个部署实例 · " + runs.filter(r => r.status ===
-    "running").length + " 个运行中", row(button("刷新", ctx.refresh, "", "refresh"), button("选择模型部署",
+  const root = el("div", {class:"content deploy-view"}, head("部署运行", "选择模型版本、推理后端并管理部署实例。", row(button("刷新", ctx.refresh, "", "refresh"), button("选择模型部署",
     () => ctx.go("models"), "primary", "plus"))));
+  if (models.length) {
+    const selected = models.find(m=>sameId(m.id,ctx.params.get("model"))) || models[0];
+    const pick = select(models.map(m=>[m.id,m.name+" · "+m.version]),selected.id,"选择模型");
+    pick.onchange=()=>ctx.go("deployments",{model:pick.value});
+    const current = runs.find(r=>sameId(r.model_id,selected.id));
+    const busy = current && ["starting","stopping","unknown"].includes(current.status);
+    const operate = current?.status==="running"
+      ? button("进入推理调试",()=>ctx.go("monitor",{model:selected.id,deployment:current.id}),"primary","start")
+      : button(current?"启动实例":"创建部署",()=>deploymentDialog(ctx,selected,current),"primary","start");
+    operate.disabled=Boolean(busy);
+    root.append(el("div",{class:"deploy-config"},
+      panel(el("h2",{},"选择模型"),field("模型版本",pick),row(...selected.backends.map(k=>badge(backendLabel(k),k==="cpu"?"format-cpu":"format-npu")))),
+      panel(el("h2",{},"部署配置"),caption("按模型文件及设备实际支持的后端选择 CPU / NPU。每个模型版本最多一个部署实例。"),operate,
+        current?.status==="running"?caption("如需切换后端，请先在下方停止实例，再重新启动。"):caption("创建后可在实例列表启动，运行后进入推理测试。")),
+      panel(el("h2",{},"运行状态"),badge(current?statusName(current.status):"未部署",current?.status==="running"?"live":""),caption("运行后端："+(current?backendLabel(current.active_backend||current.backend):"—")),caption("实时 FPS / 运行时长：待接口接入"))
+    ));
+  }
   const feedback = el("p", {
     class: "error",
     role: "status"
@@ -71,9 +91,7 @@ export async function deployments(ctx) {
     root.append(empty("尚未部署模型", "从模型仓库选择一个版本和推理后端，即可创建部署实例。", null, "deployments"));
     return root;
   }
-  const list = el("div", {
-    class: "panel"
-  });
+  const list = el("div", {class: "panel deployment-table"},el("h2",{},"部署实例列表（"+runs.length+"）"));
   for (const run of runs) {
     const m = models.find(v => sameId(v.id, run.model_id)) || {
       id: run.model_id,

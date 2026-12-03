@@ -13,6 +13,7 @@ import {
   field,
   head,
   identity,
+  icon,
   modal,
   panel,
   row,
@@ -35,6 +36,7 @@ import {
 import {
   statusName
 } from "./deployments.js";
+import { recordInference, inferenceSummary, inferenceHistory } from "../telemetry.js";
 
 function graphPanel(ctx, m) {
   const url = localURL(m.graph_url);
@@ -85,11 +87,12 @@ function resultPane(result, source = "") {
 
 export async function debug(ctx) {
   const [models, runs] = await Promise.all([ctx.get("/api/models"), ctx.get("/api/deployments")]);
-  const root = el("div", {
-    class: "content"
-  });
+  const mode = ctx.mode || "legacy";
+  const page = mode === "dataset" ? "数据集测试" : mode === "monitor" ? "推理监控" : "模型调试";
+  const route = mode === "legacy" ? "debug" : mode;
+  const root = el("div", {class: "content"});
   if (!models.length) {
-    root.append(head("模型调试"), empty("先选择一个模型版本", "导入并部署模型后，即可对实际输入和输出进行调试。", button("打开模型仓库", () => ctx
+    root.append(head(page), empty("先选择一个模型版本", "导入并部署模型后，即可对实际输入和输出进行调试。", button("打开模型仓库", () => ctx
       .go("models"), "primary"), "debug"));
     return root;
   }
@@ -98,7 +101,7 @@ export async function debug(ctx) {
   const run = available.find(r => sameId(r.id, ctx.params.get("deployment"))) || available.find(r => r
     .status === "running") || available[0];
   const pick = select(models.map(x => [x.id, x.name + " " + x.version]), m.id, "调试模型");
-  pick.onchange = () => ctx.go("debug", {
+  pick.onchange = () => ctx.go(route, {
     model: pick.value
   });
   const controls = row(identity(m, true), pick);
@@ -106,7 +109,7 @@ export async function debug(ctx) {
     const chosen = select(available.map(r => [r.id, backendLabel(r.active_backend || r.backend) +
       " · " + statusName(r.status) + " · " + String(r.id).slice(0, 8)
     ]), run.id, "部署实例");
-    chosen.onchange = () => ctx.go("debug", {
+    chosen.onchange = () => ctx.go(route, {
       model: m.id,
       deployment: chosen.value
     });
@@ -138,6 +141,13 @@ export async function debug(ctx) {
     field(inputs.length > 1 ? "输入样本（以输入张量名为键的 .npz）" : "输入样本（.npy / .npz）", file),
     row(submit), err);
   const result = el("div", {class: "debug-results"}, resultPane());
+  const summary = el("div",{class:"monitor-summary"});
+  const history = panel(el("h2",{},"最近推理记录"),inferenceHistory(run?.id));
+  function refreshSummary(){
+    summary.replaceChildren(inferenceSummary(run?.id));
+    history.replaceChildren(el("h2",{},"最近推理记录"),inferenceHistory(run?.id));
+  }
+  refreshSummary();
 
   let resultRevision = 0;
 
@@ -156,11 +166,21 @@ export async function debug(ctx) {
     const data = new FormData();
     data.set("file", sample);
     const r = await ctx.write("/api/deployments/" + segment(run.id) + "/infer", "POST", data);
+    recordInference(run.id, m, sample.name, r);
+    refreshSummary();
     publish(r, "单样本 " + sample.name);
   });
   root.classList.add("debug-view");
-  root.append(head("模型调试", null, controls), el("div", {class: "debug-tools"},
-    graphPanel(ctx, m), panel(el("div", {class: "between"}, el("h2", {}, "单样本推理"),
-      targetSpec && caption(targetSpec)), form), datasetTest(ctx, run, beginResult)), result);
+  const samplePanel = panel(el("div", {class: "between"}, el("h2", {}, "单样本推理"), targetSpec && caption(targetSpec)), form);
+  root.append(head(page, mode==="dataset"?"复用已启动实例，批量上传 NPY / NPZ 样本并下载报告。":mode==="monitor"?"选择部署实例，查看单样本耗时与原始输入输出。":null, controls));
+  if(mode==="dataset"){
+    root.append(el("div",{class:"dataset-layout"},datasetTest(ctx,run,beginResult),
+      panel(el("h2",{},"模型与部署"),caption(m.name+" · "+m.version),badge(run?statusName(run.status):"未部署",run?.status==="running"?"live":""),caption(targetSpec||"尚无输入张量规格")),
+      panel(el("h2",{},"测试配置"),caption("每批最多 1,000 个 .npy / .npz 样本，合计 256 MiB。多输入 NPZ 按张量名保存。"),caption("逐样本复用会话；精度评估 / mAP 需要任务专用后处理，待接入。"),button("单样本调试",()=>ctx.go("monitor",{model:m.id,deployment:run?.id}),"quiet"))),result);
+  } else if(mode==="monitor"){
+    root.append(summary,el("div",{class:"monitor-layout"},samplePanel,graphPanel(ctx,m)),result,history);
+  } else {
+    root.append(el("div",{class:"debug-tools"},graphPanel(ctx,m),samplePanel,datasetTest(ctx,run,beginResult)),result);
+  }
   return root;
 }
