@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="936" height="316" viewBox="0 0 936 316" role="img" aria-labelledby="title desc">
+  <title id="title">模型文件、转换工具与板端推理</title>
+  <desc id="desc">PyTorch 代码和权重可导出单文件 ONNX。ONNX 在 CPU 执行，也可用 Toolkit2 为 RK3566 编译 RKNN。已有 RKNN 可直接导入，Lite2 通过驱动调用 NPU。</desc>
+  <rect x="1" y="1" width="934" height="314" rx="14" fill="#ffffff" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="134" y="38" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#405d6f">来源</text>
+  <text x="450" y="38" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#405d6f">部署文件</text>
+  <text x="774" y="38" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="middle" fill="#405d6f">板端运行库与硬件</text>
+  <rect x="19" y="64" width="236" height="70" rx="9" fill="#f5f8fa" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="137.0" y="96.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#173449">PyTorch 模型</text>
+  <text x="137.0" y="122.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">model.py + state_dict</text>
+  <rect x="343" y="64" width="214" height="70" rx="9" fill="#e4f4ee" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="450.0" y="96.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#096c62">单文件 ONNX</text>
+  <text x="450.0" y="122.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">也可直接上传 .onnx</text>
+  <rect x="637" y="64" width="280" height="70" rx="9" fill="#eaf2fb" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="777.0" y="96.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#245686">ONNX Runtime</text>
+  <text x="777.0" y="122.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">在 CPU 上执行</text>
+  <rect x="19" y="221" width="236" height="70" rx="9" fill="#f5f8fa" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="137.0" y="253.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#173449">已编译的 RKNN</text>
+  <text x="137.0" y="279.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">目标芯片为 RK3566</text>
+  <rect x="343" y="221" width="214" height="70" rx="9" fill="#e4f4ee" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="450.0" y="253.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#096c62">RKNN 文件</text>
+  <text x="450.0" y="279.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">登记输入输出规格</text>
+  <rect x="637" y="221" width="280" height="70" rx="9" fill="#eaf2fb" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="777.0" y="253.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#245686">RKNN-Toolkit-Lite2</text>
+  <text x="777.0" y="279.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">RKNPU 驱动 → 板载 NPU</text>
+  <polyline points="255,99 341,99" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="341.00,99.00 332.18,103.72 332.18,94.28" fill="#096c62" />
+  <text x="299.0" y="89" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#405d6f">导出</text>
+  <polyline points="557,99 635,99" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="635.00,99.00 626.18,103.72 626.18,94.28" fill="#096c62" />
+  <text x="597.0" y="89" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#405d6f">加载</text>
+  <polyline points="255,256 341,256" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="341.00,256.00 332.18,260.72 332.18,251.28" fill="#096c62" />
+  <text x="299.0" y="246" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#405d6f">导入</text>
+  <polyline points="557,256 635,256" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="635.00,256.00 626.18,260.72 626.18,251.28" fill="#096c62" />
+  <text x="597.0" y="246" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="17" font-weight="400" text-anchor="middle" fill="#405d6f">加载</text>
+  <polyline points="450,135 450,219" fill="none" stroke="#925123" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="450.00,219.00 445.28,210.18 454.72,210.18" fill="#925123" />
+  <text x="465" y="171" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="19" font-weight="700" text-anchor="start" fill="#925123">RKNN-Toolkit2</text>
+  <text x="465" y="195" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="17" font-weight="400" text-anchor="start" fill="#405d6f">为 RK3566 编译</text>
+</svg>

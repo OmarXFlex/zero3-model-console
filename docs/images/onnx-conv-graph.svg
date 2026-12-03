@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="936" height="331" viewBox="0 0 936 331" role="img" aria-labelledby="title desc">
+  <title id="title">check.onnx 的模型和计算图</title>
+  <desc id="desc">ModelProto 中的 main_graph 含输入 x、权重 0.5、偏置 -1、一个 1×1 Conv 节点和输出 y。输入输出均为 float32 [1,1,4,4]。</desc>
+  <rect x="1" y="1" width="934" height="329" rx="14" fill="#ffffff" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="28" y="40" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#173449">check.onnx  ·  ModelProto</text>
+  <text x="907" y="39" font-family="Consolas,'DejaVu Sans Mono',monospace" font-size="19" font-weight="400" text-anchor="end" fill="#405d6f">IR 8     |     ai.onnx opset 17</text>
+  <rect x="18" y="61" width="900" height="250" rx="10" fill="#f5f8fa" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="37" y="95" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#405d6f">GraphProto  ·  main_graph</text>
+  <rect x="40" y="124" width="226" height="68" rx="9" fill="#eaf2fb" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="153.0" y="155.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#245686">输入 x</text>
+  <text x="153.0" y="181.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">float32 [1, 1, 4, 4]</text>
+  <rect x="345" y="124" width="246" height="68" rx="9" fill="#e4f4ee" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="468.0" y="155.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#096c62">1 × 1 卷积</text>
+  <text x="468.0" y="181.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">/network/Conv</text>
+  <rect x="671" y="124" width="224" height="68" rx="9" fill="#eaf2fb" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="783.0" y="155.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="22" font-weight="700" text-anchor="middle" fill="#245686">输出 y</text>
+  <text x="783.0" y="181.0" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="400" text-anchor="middle" fill="#405d6f">float32 [1, 1, 4, 4]</text>
+  <polyline points="266,158 343,158" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="343.00,158.00 334.18,162.72 334.18,153.28" fill="#096c62" />
+  <polyline points="591,158 669,158" fill="none" stroke="#096c62" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="669.00,158.00 660.18,162.72 660.18,153.28" fill="#096c62" />
+  <rect x="181" y="232" width="575" height="61" rx="8" fill="#fbf1e4" stroke="#c5d5dc" stroke-width="1.5" />
+  <text x="468" y="256" font-family="'Microsoft YaHei','Noto Sans CJK SC','PingFang SC',Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#925123">graph.initializer  ·  参数</text>
+  <text x="468" y="280" font-family="Consolas,'DejaVu Sans Mono',monospace" font-size="18" font-weight="400" text-anchor="middle" fill="#173449">network.weight = 0.5  |  network.bias = -1</text>
+  <polyline points="468,232 468,194" fill="none" stroke="#925123" stroke-width="2.5" stroke-linejoin="round" />
+  <polygon points="468.00,194.00 472.72,202.82 463.28,202.82" fill="#925123" />
+</svg>
