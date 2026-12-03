@@ -136,7 +136,7 @@
 | [`test_dataset_uploads.py`](../zero3/web/tests/test_dataset_uploads.py) | 测试批测上传、限制、报告和清理 |
 | [`test_conversion_readiness.py`](../zero3/web/tests/test_conversion_readiness.py) | 测试镜像就绪状态及板端自检 |
 | [`verify_containers.py`](../zero3/web/tests/verify_containers.py) | 从已安装的服务转换并下载两个产物 |
-| [`verify_radxa_b1.sh`](../zero3/web/tests/verify_radxa_b1.sh) | 在指定 B1 镜像的 ARM64 用户空间验收 |
+| [`verify_radxa_b1.sh`](../zero3/web/tests/verify_radxa_b1.sh) | 在 B1 镜像的 ARM64 用户空间验收并采集资源用量 |
 | [`browser/test_console.py`](../zero3/web/tests/browser/test_console.py) | 在 Chromium 验证模型导入、部署启停、转换状态和批测报告 |
 | [`browser/fixtures.py`](../zero3/web/tests/browser/fixtures.py) | 启动隔离的管理服务，控制转换任务状态 |
 | [`browser/requirements.txt`](../zero3/web/tests/browser/requirements.txt) | 固定浏览器测试所用的 Playwright 版本 |
@@ -180,5 +180,6 @@
 | [`output/pdf/zero3w-how-it-works.pdf`](../output/pdf/zero3w-how-it-works.pdf) | 单页部署原理 PDF |
 | [`output/pdf/zero3w-user-guide.pdf`](../output/pdf/zero3w-user-guide.pdf) | 单页使用手册 PDF |
 | [`output/pdf/zero3w-architecture.pdf`](../output/pdf/zero3w-architecture.pdf) | 单页系统架构 PDF |
+| [`output/pdf/zero3w-hardware-reference.pdf`](../output/pdf/zero3w-hardware-reference.pdf) | ZERO 3W 板卡接口、RK3566 芯片架构和板级框图 |
 
 </details>

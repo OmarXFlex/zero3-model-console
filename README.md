@@ -26,16 +26,19 @@ sudo grep '^ZERO_WEB_PASSWORD=' /etc/zero3-model-console.env
 curl -fsSL --retry 3 https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/main/zero3/web/board/update-and-check-npu.sh -o update-and-check-npu.sh && sudo bash update-and-check-npu.sh
 ```
 
+### 资源占用
+
+以下数据采自 ARM64 验收的 Bookworm KDE B1 用户空间。实际用量随模型、输入和并发变化。[实测日志](https://github.com/OmarXFlex/zero3-model-console/actions/runs/47031756907/job/143998052833)
+
+| 项目 | 实测值或默认限制 |
+| --- | --- |
+| 服务内存（RSS） | 空载约 **66 MiB**，运行一个小型 ONNX 卷积样例后约 **87 MiB**。 |
+| 安装空间 | 部署台与 Python 环境约 **336 MiB**，Docker 报告的转换镜像约 **1.81 GiB**。系统、Docker 引擎、构建缓存与用户数据另计。 |
+| CPU 与转换 | 每个 ONNX 会话默认 1 个算子内线程。一次运行 1 个转换容器，最多用 2 核，默认内存上限约为可用内存的 70%（最高 4 GiB）。 |
+| 任务磁盘余量 | 默认留出 512 MiB，上传前另为输入和产物预留空间。 |
+
+1–2 GB 机型可优先用安装脚本的 `--runtime-only` 模式，在电脑转换后再上传模型。[ZERO 3W 规格](https://docs.radxa.com/en/zero/zero3)
+
 ### ZERO 3W 硬件
 
-**板卡与接口**　USB-C、microSD、40 针 GPIO 等接口的位置。
-
-![Radxa ZERO 3W 正反面与接口标注](docs/images/zero3w-board-interfaces.png)
-
-**RK3566 芯片架构**　四核 Cortex-A55、NPU 和多媒体处理模块。
-
-![Rockchip RK3566 系统架构框图](docs/images/rk3566-soc-block-diagram.png)
-
-**板级硬件框图**　RK3566 与供电、存储及外设的连接。
-
-![Radxa ZERO 3W 板级硬件参考框图](docs/images/zero3w-board-block-diagram.png)
+板卡接口、RK3566 芯片架构和板级硬件框图。[查看硬件参考 PDF](output/pdf/zero3w-hardware-reference.pdf)
