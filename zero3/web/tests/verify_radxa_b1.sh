@@ -52,7 +52,15 @@ guest bash -eu -c '
   useradd --system --user-group --home-dir /var/lib/zero3-model-console --no-create-home --shell /usr/sbin/nologin zero3-console
   usermod -aG "$group" zero3-console
 '
-guest bash zero3/web/install.sh
+# The B1 userspace uses the runner kernel and has no RK3566 device. The wrapper
+# must finish the installation and report that the separate hardware check failed.
+if guest env "ZERO_CONSOLE_REF=${ZERO_CONSOLE_REF:-refs/heads/main}" \
+  bash zero3/web/board/update-and-check-npu.sh 2>&1 | tee "$scratch/update-npu.log"; then
+  echo 'Expected NPU self-check to fail without board hardware.' >&2
+  exit 1
+fi
+grep -Fq '未找到可访问的 RK3566 RKNPU 设备' "$scratch/update-npu.log"
+grep -Fq 'FAIL · NPU 自检失败（退出码 1）。' "$scratch/update-npu.log"
 guest bash -eu -c '
   shared=$1
   chown zero3-console:zero3-console "$shared"

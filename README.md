@@ -19,3 +19,9 @@ curl -fsSL --retry 3 "$release/install.sh" -o install-zero3-console.sh &&
 ```bash
 sudo grep '^ZERO_WEB_PASSWORD=' /etc/zero3-model-console.env
 ```
+
+## 一键更新并自检 NPU
+
+```bash
+curl -fsSL --retry 3 https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/main/zero3/web/board/update-and-check-npu.sh -o update-and-check-npu.sh && sudo bash update-and-check-npu.sh
+```

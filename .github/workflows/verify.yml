@@ -52,7 +52,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y systemd-container
-          sudo bash zero3/web/tests/verify_radxa_b1.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/radxa-b1"
+          sudo env ZERO_CONSOLE_REF="$GITHUB_SHA" bash zero3/web/tests/verify_radxa_b1.sh "$GITHUB_WORKSPACE" "$RUNNER_TEMP/radxa-b1"
       - uses: actions/upload-artifact@v4
         with:
           name: model-example-${{ runner.arch }}

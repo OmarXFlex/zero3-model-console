@@ -120,6 +120,7 @@
 | [`board/install-converter.sh`](../zero3/web/board/install-converter.sh) | 构建或复用对应平台的转换镜像 |
 | [`board/zero3-model-console.service`](../zero3/web/board/zero3-model-console.service) | 配置 systemd 服务账号、启动和重启 |
 | [`board/verify.py`](../zero3/web/board/verify.py) | 验证 CPU、转换环境、HTTP 和真板 NPU |
+| [`board/update-and-check-npu.sh`](../zero3/web/board/update-and-check-npu.sh) | 更新部署台，下载示例并运行板上 NPU 自检 |
 
 </details>
 
