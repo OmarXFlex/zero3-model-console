@@ -27,13 +27,18 @@ import {
   device
 } from "./pages/device.js";
 
+import { home, monitor } from "./pages/home.js";
+
 const routes = {
-  models: ["模型仓库", library],
-  deployments: ["部署总览", deployments],
-  debug: ["模型调试", debug],
+  home: ["首页", home],
+  models: ["模型管理", library],
   conversion: ["模型转换", conversion],
-  logs: ["日志管理", logs],
-  device: ["设备管理", device]
+  deployments: ["部署运行", deployments],
+  debug: ["推理测试", debug],
+  dataset: ["数据集测试", debug],
+  monitor: ["推理监控", monitor],
+  device: ["系统设置", device],
+  logs: ["运行日志", logs]
 };
 const nav = document.getElementById("navigation"),
   main = document.getElementById("workspace");
@@ -46,7 +51,7 @@ let controller;
 function currentRoute() {
   const [raw, query = ""] = location.hash.replace(/^#\/?/, "").split("?");
   return {
-    key: Object.hasOwn(routes, raw) ? raw : "models",
+    key: Object.hasOwn(routes, raw) ? raw : "home",
     params: new URLSearchParams(query)
   };
 }
@@ -82,6 +87,7 @@ async function render() {
   let writes = 0;
   const ctx = {
     params,
+    key,
     signal,
     go,
     refresh: render,
