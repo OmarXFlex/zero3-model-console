@@ -1,0 +1,48 @@
+name: Publish ZERO 3W v0.3.0
+on:
+  push:
+    branches: [release/v0.3.0]
+    paths: [docs/releases/v0.3.0.md]
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/release/v0.3.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    concurrency: publish-zero3-v0.3.0
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the verified commit and board downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v0.3.0
+          verified=$(gh run list --workflow verify.yml --branch main --commit "$GITHUB_SHA" \
+            --status success --json databaseId --jq '.[0].databaseId // empty')
+          [[ -n "$verified" ]] || { echo "This commit has not passed install and conversion tests."; exit 1; }
+
+          remote_tag=$(git ls-remote --tags origin "refs/tags/$tag")
+          if [[ -n "$remote_tag" ]]; then
+            git fetch --quiet --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+            [[ $(git rev-parse "$tag^{commit}") == "$GITHUB_SHA" ]]
+          fi
+          if draft=$(gh release view "$tag" --json isDraft --jq .isDraft); then
+            if [[ "$draft" == false ]]; then exit 0; fi
+            [[ $(gh release view "$tag" --json targetCommitish --jq .targetCommitish) == "$GITHUB_SHA" ]]
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" \
+              --title "v0.3.0 · ZERO 3W 模型部署台" --notes-file docs/releases/v0.3.0.md
+          fi
+          gh release upload "$tag" --clobber zero3/web/install.sh \
+            output/pdf/zero3w-user-guide.pdf output/pdf/zero3w-architecture.pdf \
+            docs/examples/conv-demo-rk3566.zip
+          gh release edit "$tag" --draft=false --latest

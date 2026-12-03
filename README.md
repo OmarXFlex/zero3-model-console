@@ -2,15 +2,16 @@
 
 在浏览器里管理 Radxa ZERO 3W 上的模型。CPU 运行 ONNX，RK3566 NPU 运行 RKNN。可以启停多个模型、查看原始输入输出、从本机选择文件批量测试，并按模型查询错误日志。
 
+[v0.3.0 功能说明与下载](https://github.com/OmarXFlex/zero3-model-console/releases/tag/v0.3.0)
+
 ## 新板一键安装
 
 在已装好 64 位 Radxa OS Bookworm KDE B1 的板上联网执行。脚本安装管理台和一个转换镜像。只需要推理时，可在最后一行末尾加 `--runtime-only`。
 
 ```bash
-ref=refs/heads/release/v0.3.0
-repo=https://raw.githubusercontent.com/OmarXFlex/zero3-model-console
-curl -fsSL --retry 3 "$repo/$ref/zero3/web/install.sh" -o install-zero3-console.sh &&
-  sudo env ZERO_CONSOLE_REF="$ref" bash install-zero3-console.sh
+release=https://github.com/OmarXFlex/zero3-model-console/releases/download/v0.3.0
+curl -fsSL --retry 3 "$release/install.sh" -o install-zero3-console.sh &&
+  sudo bash install-zero3-console.sh
 ```
 
 在同一局域网打开终端显示的 `http://板子IP:8765/`，使用 `admin` 登录。在板上执行以下命令查看密码。
@@ -21,7 +22,7 @@ sudo grep '^ZERO_WEB_PASSWORD=' /etc/zero3-model-console.env
 
 ## 跑通第一个模型
 
-下载并解压卷积示例，然后用 CPU 完成第一次推理。[下载示例 ZIP](https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/refs/heads/release/v0.3.0/docs/examples/conv-demo-rk3566.zip)
+下载并解压卷积示例，然后用 CPU 完成第一次推理。[下载示例 ZIP](https://github.com/OmarXFlex/zero3-model-console/releases/download/v0.3.0/conv-demo-rk3566.zip)
 
 1. 在**模型仓库**点「导入模型」，填写名称和版本，选择 CPU 并上传 `check.onnx`。
 2. 在模型卡上点「部署」，到**部署总览**点「启动」，等待状态变为「运行中」。
@@ -33,8 +34,8 @@ sudo grep '^ZERO_WEB_PASSWORD=' /etc/zero3-model-console.env
 
 | 内容 | 在线阅读 | 离线下载 |
 | --- | --- | --- |
-| 导入、部署、调试与转换 | [图文使用指南](docs/user-guide.md) | [使用指南 PDF](https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/main/output/pdf/zero3w-user-guide.pdf) |
-| 模块职责、数据存储与恢复 | [系统架构手册](docs/architecture.md) | [架构手册 PDF](https://raw.githubusercontent.com/OmarXFlex/zero3-model-console/main/output/pdf/zero3w-architecture.pdf) |
+| 导入、部署、调试与转换 | [图文使用指南](docs/user-guide.md) | [使用指南 PDF](https://github.com/OmarXFlex/zero3-model-console/releases/download/v0.3.0/zero3w-user-guide.pdf) |
+| 模块职责、数据存储与恢复 | [系统架构手册](docs/architecture.md) | [架构手册 PDF](https://github.com/OmarXFlex/zero3-model-console/releases/download/v0.3.0/zero3w-architecture.pdf) |
 
 ## 运行维护
 
