@@ -55,14 +55,14 @@ export async function conversion(ctx) {
 
   function paint() {
     second.setJobs(jobs);
-    const blocks = jobs.map(job => jobView(job, continueWith));
+    const blocks = jobs.map(job => jobView(ctx, job, continueWith, paint));
     list.replaceChildren(...(blocks.length ? blocks : [caption("尚无转换任务。")]));
     for (const [kind, form] of [
         ["onnx", first],
         ["rknn", second]
       ]) {
       const job = jobs.find(j => sameId(j.id, tracked[kind]));
-      if (job) form.progress.replaceChildren(jobView(job, continueWith));
+      if (job) form.progress.replaceChildren(jobView(ctx, job, continueWith, paint));
     }
   }
   async function fetchJobs() {

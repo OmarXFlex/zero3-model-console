@@ -5,6 +5,7 @@ import os
 from time import perf_counter
 
 from .config import ServiceError
+from .job_capacity import REPORT_LIMIT
 
 
 def evaluate_dataset(store, deployments, key, dep_id, model, samples):
@@ -14,7 +15,7 @@ def evaluate_dataset(store, deployments, key, dep_id, model, samples):
     result = {"total": 0, "passed": 0, "failed": 0, "samples": [], "preview": None}
     start = perf_counter()
     try:
-        with partial.open("x", encoding="utf-8") as report:
+        with partial.open("xb") as report:
             for index, (name, sample) in enumerate(samples, 1):
                 result["total"] = index
                 item = {"index": index, "name": name}
@@ -25,7 +26,7 @@ def evaluate_dataset(store, deployments, key, dep_id, model, samples):
                         result.update(preview=data, preview_name=name, preview_index=index)
                     result["passed"] += 1
                 except Exception as exc:  # noqa: BLE001 - one sample must not abort the batch.
-                    item["error"] = str(exc) or type(exc).__name__
+                    item["error"] = (str(exc) or type(exc).__name__)[:4000]
                     result["failed"] += 1
                     store.log(
                         "dataset",
@@ -35,7 +36,10 @@ def evaluate_dataset(store, deployments, key, dep_id, model, samples):
                         dep_id,
                         key,
                     )
-                report.write(json.dumps(item, ensure_ascii=False, allow_nan=False) + "\n")
+                line = (json.dumps(item, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")
+                if report.tell() + len(line) > REPORT_LIMIT:
+                    raise ServiceError("批测报告超过单任务空间预算，请分批测试。", 507)
+                report.write(line)
                 if len(result["samples"]) < 100:
                     result["samples"].append(item)
                 if index == 1 or index % 10 == 0:

@@ -20,6 +20,10 @@
 | [`target.py`](../zero3/web/target.py) | 把推理请求交给本地会话或远程代理 |
 | [`agent.py`](../zero3/web/agent.py) | 在远程板上接收模型和样本并执行推理 |
 | [`tasks.py`](../zero3/web/tasks.py) | 调度后台任务，处理重启时中断的作业 |
+| [`job_api.py`](../zero3/web/job_api.py) | 预约、任务提交、文件下载与保留的 HTTP 接口 |
+| [`job_capacity.py`](../zero3/web/job_capacity.py) | 为任务原子预留名额与磁盘空间 |
+| [`job_scheduler.py`](../zero3/web/job_scheduler.py) | 将可运行的转换与批测分配给两个工作线程 |
+| [`job_artifacts.py`](../zero3/web/job_artifacts.py) | 管理文件保留期、读取保护和到期清理 |
 | [`dataset_uploads.py`](../zero3/web/dataset_uploads.py) | 校验并暂存浏览器上传的批测文件 |
 | [`dataset_jobs.py`](../zero3/web/dataset_jobs.py) | 逐文件推理，统计结果并生成 JSONL |
 
@@ -65,6 +69,7 @@
 | [`workspace.css`](../zero3/web/static/workspace.css) | 调试与转换页面的响应式布局 |
 | [`js/app.js`](../zero3/web/static/js/app.js) | 页面路由、请求生命周期和设备状态 |
 | [`js/api.js`](../zero3/web/static/js/api.js) | 封装 HTTP 请求、错误和任务等待 |
+| [`js/job-upload.js`](../zero3/web/static/js/job-upload.js) | 一键预约、续期并提交已选文件 |
 | [`js/ui.js`](../zero3/web/static/js/ui.js) | 共用图标、按钮、后端选择和弹窗 |
 | [`js/pages/models.js`](../zero3/web/static/js/pages/models.js) | 模型卡片、导入、部署和删除 |
 | [`js/pages/deployments.js`](../zero3/web/static/js/pages/deployments.js) | 实例状态、启动、停止和删除 |
@@ -80,6 +85,7 @@
 | [`import-model.js`](../zero3/web/static/js/components/import-model.js) | 收集模型、版本、图标和结构图 |
 | [`deploy.js`](../zero3/web/static/js/components/deploy.js) | 选择部署后端并启动模型 |
 | [`dataset-test.js`](../zero3/web/static/js/components/dataset-test.js) | 选择本地样本，运行批测并下载报告 |
+| [`job-retention.js`](../zero3/web/static/js/components/job-retention.js) | 显示文件到期时间，切换长期保留 |
 | [`rknn-tensors.js`](../zero3/web/static/js/components/rknn-tensors.js) | 从同版本或源 ONNX 读取 RKNN 张量规格 |
 | [`tensor-list.js`](../zero3/web/static/js/components/tensor-list.js) | 逐项编辑输入、输出张量及顺序 |
 | [`tensor-shape.js`](../zero3/web/static/js/components/tensor-shape.js) | 编辑固定维、动态维、标量和未知秩 |
@@ -125,6 +131,7 @@
 | 文件 | 职责 |
 | --- | --- |
 | [`test_workflows.py`](../zero3/web/tests/test_workflows.py) | 测试模型注册、CPU 推理、任务和代理 |
+| [`test_job_lifecycle.py`](../zero3/web/tests/test_job_lifecycle.py) | 测试并发预约、磁盘预算、调度、保留与恢复 |
 | [`test_dataset_uploads.py`](../zero3/web/tests/test_dataset_uploads.py) | 测试批测上传、限制、报告和清理 |
 | [`test_conversion_readiness.py`](../zero3/web/tests/test_conversion_readiness.py) | 测试镜像就绪状态及板端自检 |
 | [`verify_containers.py`](../zero3/web/tests/verify_containers.py) | 从已安装的服务转换并下载两个产物 |

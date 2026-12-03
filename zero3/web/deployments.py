@@ -112,13 +112,18 @@ class Deployments:
             self.store.log("delete" if action == "delete" else "deploy", "INFO", message, row, key)
         return {"id": key, "message": message}
 
-    def acquire_batch(self, key):
+    def batch_model(self, key):
         with self.guard:
             row = self.row(key)
             self.check_idle(key)
             state = self.target.state()
             if not state["online"] or not state["active"].get(key):
                 raise ServiceError("请先连接目标设备并启动该模型。", 409)
+            return row
+
+    def acquire_batch(self, key):
+        with self.guard:
+            row = self.batch_model(key)
             self.batches.add(key)
             return row
 

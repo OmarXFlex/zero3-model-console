@@ -1,7 +1,6 @@
 """HTTP routes for the local management console."""
 
 import hmac
-import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -13,6 +12,7 @@ from .config import ServiceError, Settings
 from .conversion.environment import converter_environment
 from .deployments import Deployments
 from .edge_runtime import inspect_onnx
+from .job_api import register_job_routes
 from .registry import Registry
 from .storage import Store
 from .target import LocalTarget, RemoteTarget
@@ -209,53 +209,11 @@ def create_app(settings=None):
         store.log("debug", "INFO", f"调试推理完成，用时 {result['elapsed_ms']} ms。", row, key)
         return jsonify(result)
 
-    @app.post("/api/deployments/<key>/dataset")
-    def dataset(key):
-        context("dataset", key)
-        if request.is_json:
-            return jsonify(tasks.dataset(key, body().get("path"))), 202
-        if request.mimetype != "multipart/form-data":
-            raise ServiceError("请使用文件上传表单提交 .npy 或 .npz 样本。", 415)
-        max_files, max_bytes = app.config["DATASET_MAX_FILES"], app.config["DATASET_MAX_BYTES"]
-        with dataset_uploads.read_form(request, max_files, max_bytes) as uploads:
-            job = tasks.dataset(key, uploads=uploads, max_files=max_files, max_bytes=max_bytes)
-        return jsonify(job), 202
-
-    @app.post("/api/conversions/<kind>")
-    def conversion(kind):
-        mark(
-            "conversion", {"name": request.form.get("name"), "version": request.form.get("version")}
-        )
-        return jsonify(tasks.conversions(kind, request.form, request.files)), 202
+    register_job_routes(app, tasks, mark, context, body)
 
     @app.get("/api/conversions/environment")
     def conversion_environment():
         return jsonify(converter_environment())
-
-    @app.get("/api/jobs")
-    def jobs():
-        return jsonify(store.list_jobs(request.args.get("kind")))
-
-    @app.get("/api/jobs/<key>")
-    def job(key):
-        return jsonify(store.job(key))
-
-    @app.get("/api/jobs/<key>/download")
-    def download(key):
-        path = tasks.download(key)
-        job = store.job(key)
-        name = re.sub(r'[<>:"/\\|?*\x00-\x1f\x7f]', "_", job["name"] + "-" + job["version"])
-        name = name[:150].strip(" .") or "model"
-        return send_file(path, as_attachment=True, download_name=name + "." + job["kind"])
-
-    @app.get("/api/jobs/<key>/samples")
-    def sample_report(key):
-        job = store.job(key)
-        if job["kind"] != "dataset" or not (job["result"] or {}).get("report_url"):
-            raise ServiceError("尚无完整的数据集报告。", 409)
-        return send_file(
-            store.jobs / key / "samples.jsonl", as_attachment=True, download_name="samples.jsonl"
-        )
 
     @app.get("/api/template/model.py")
     def template():

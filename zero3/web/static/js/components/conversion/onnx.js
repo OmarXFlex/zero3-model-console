@@ -1,3 +1,4 @@
+import { submitJob } from "../../job-upload.js";
 import {
   assetLink,
   button,
@@ -123,7 +124,7 @@ export function onnxForm(ctx, onQueued) {
     data.set("weights", weights.files[0]);
     data.set("config", JSON.stringify(parsed));
     if (sample.files[0]) data.set("sample", sample.files[0]);
-    const job = await ctx.write("/api/conversions/onnx", "POST", data);
+    const job = await submitJob(ctx, "onnx", "/api/conversions/onnx", data);
     onQueued(job, a.input.value, v.input.value);
   });
   return {

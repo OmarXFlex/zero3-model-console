@@ -6,12 +6,12 @@
 
 ## 新板一键安装
 
-在已装好 64 位 Radxa OS Bookworm KDE B1 的板上联网执行。默认包含转换镜像，仅需推理可在最后一行加 `--runtime-only`。
+在已装好 64 位 Radxa OS Bookworm KDE B1 的板上执行以下命令，安装或更新到当前主分支。默认包含转换镜像，仅需推理可在最后一行加 `--runtime-only`。
 
 ```bash
 release=https://github.com/OmarXFlex/zero3-model-console/releases/download/v0.3.0
 curl -fsSL --retry 3 "$release/install.sh" -o install-zero3-console.sh &&
-  sudo bash install-zero3-console.sh
+  sudo env ZERO_CONSOLE_REF=refs/heads/main bash install-zero3-console.sh
 ```
 
 在同一局域网打开 `http://板子IP:8765/`，用 `admin` 登录。在板上查看密码。

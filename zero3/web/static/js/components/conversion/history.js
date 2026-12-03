@@ -1,7 +1,7 @@
 import {
-  jobStatus,
-  segment
+  jobStatus
 } from "../../api.js";
+import { retentionControl } from "../job-retention.js";
 import {
   assetLink,
   badge,
@@ -20,12 +20,7 @@ export async function loadConversions(ctx) {
   return records.sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")));
 }
 
-function getDownload(job) {
-  return assetLink(job.download_url || "/api/jobs/" + segment(job.id) + "/download", "下载 " + job.kind
-    .toUpperCase());
-}
-
-export function jobView(job, next) {
+export function jobView(ctx, job, next, changed) {
   const block = el("div", {
     class: "job"
   });
@@ -39,10 +34,11 @@ export function jobView(job, next) {
   if (job.error) block.append(el("div", {
     class: "error"
   }, job.error));
-  if (ok) {
-    const actions = row(getDownload(job));
+  if (job.download_url) {
+    const actions = row(assetLink(job.download_url, "下载 " + job.kind.toUpperCase()));
     if (job.kind === "onnx") actions.append(button("用于第二步", () => next(job), "quiet"));
     block.append(actions);
   }
+  if (job.download_url || job.expired) block.append(retentionControl(ctx, job, changed));
   return block;
 }

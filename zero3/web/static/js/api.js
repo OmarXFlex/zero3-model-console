@@ -1,6 +1,7 @@
 export async function request(path, {
   method = "GET",
   data,
+  headers,
   signal
 } = {}) {
   const init = {
@@ -8,7 +9,7 @@ export async function request(path, {
     signal,
     credentials: "same-origin",
     headers: {
-      Accept: "application/json"
+      Accept: "application/json", ...headers
     }
   };
   if (data instanceof FormData) init.body = data;

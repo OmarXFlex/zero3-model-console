@@ -59,7 +59,11 @@ def main():
 
             app = create_app(settings)
         print(f"{role}  http://{args.host}:{port}", flush=True)
-        serve(app, host=args.host, port=port, threads=8, max_request_body_size=1024**3)
+        try:
+            serve(app, host=args.host, port=port, threads=8, max_request_body_size=1024**3)
+        finally:
+            if not args.agent:
+                app.extensions["zero_tasks"].pool.shutdown()
 
 
 if __name__ == "__main__":

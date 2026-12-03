@@ -29,6 +29,13 @@ CREATE TABLE IF NOT EXISTS deployments(
 CREATE TABLE IF NOT EXISTS jobs(
  id TEXT PRIMARY KEY, kind TEXT NOT NULL, model_id TEXT, name TEXT NOT NULL, version TEXT NOT NULL,
  status TEXT NOT NULL, progress INTEGER NOT NULL DEFAULT 0, result TEXT, error TEXT, created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS job_reservations(
+ id TEXT PRIMARY KEY, kind TEXT NOT NULL, deployment_id TEXT UNIQUE, upload_bytes INTEGER NOT NULL,
+ source_job TEXT, source_model TEXT, remaining_bytes INTEGER NOT NULL, expires_at REAL);
+CREATE TABLE IF NOT EXISTS job_artifacts(
+ job_id TEXT PRIMARY KEY REFERENCES jobs(id), expires_at REAL NOT NULL,
+ pinned INTEGER NOT NULL DEFAULT 0, expired INTEGER NOT NULL DEFAULT 0);
+CREATE INDEX IF NOT EXISTS artifact_expiry ON job_artifacts(pinned,expired,expires_at);
 CREATE TABLE IF NOT EXISTS logs(
  id INTEGER PRIMARY KEY AUTOINCREMENT, created TEXT NOT NULL, stage TEXT NOT NULL, level TEXT NOT NULL,
  model_id TEXT, name TEXT, version TEXT, deployment_id TEXT, job_id TEXT, message TEXT NOT NULL);
@@ -148,20 +155,26 @@ class Store:
 
     @staticmethod
     def attach_download(job):
-        downloadable = job["kind"] in ("onnx", "rknn") and job["status"] == "succeeded"
+        downloadable = job["kind"] in ("onnx", "rknn") and job["status"] == "succeeded" and not job["expired"]
         job["download_url"] = f"/api/jobs/{job['id']}/download" if downloadable else None
+        if job["expired"] and job.get("result"):
+            job["result"].pop("report_url", None)
         return job
 
     def list_jobs(self, kind=None):
         where = " WHERE kind=?" if kind else ""
         rows = self.all(
-            "SELECT id,kind,model_id,name,version,status,progress,error,created FROM jobs"
+            "SELECT id,kind,model_id,name,version,status,progress,error,created,expires_at,pinned,expired "
+            "FROM jobs LEFT JOIN job_artifacts ON job_id=id"
             + where + " ORDER BY created DESC LIMIT 150",
             (kind,) if kind else (),
         )
         return [self.attach_download(job) for job in rows]
 
     def job(self, key):
-        job = self.one("SELECT * FROM jobs WHERE id=?", (key,), "任务不存在。")
+        job = self.one(
+            "SELECT jobs.*,expires_at,pinned,expired FROM jobs LEFT JOIN job_artifacts ON job_id=id WHERE id=?",
+            (key,), "任务不存在。",
+        )
         job["result"] = json.loads(job["result"]) if job["result"] else None
         return self.attach_download(job)

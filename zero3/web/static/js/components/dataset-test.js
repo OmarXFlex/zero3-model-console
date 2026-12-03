@@ -1,3 +1,5 @@
+import { submitJob } from "../job-upload.js";
+import { retentionControl } from "./job-retention.js";
 import {
   delay,
   jobStatus,
@@ -147,6 +149,7 @@ export function datasetTest(ctx, run, beginResult) {
         }
         if (r.samples_truncated) report.append(caption("此处仅预览部分样本，完整结果见测试报告。"));
         if (r.report_url) report.append(row(assetLink(r.report_url, "下载完整测试报告")));
+        if (r.report_url || job.expired) report.append(retentionControl(ctx, job));
       }
     } catch (e) {
       if (seq === nextWatch && !ctx.signal.aborted) {
@@ -162,7 +165,7 @@ export function datasetTest(ctx, run, beginResult) {
     if (submit.disabled || !run) return;
     setBusy(true);
     err.textContent = "";
-    report.replaceChildren(caption("正在上传 " + selected.length + " 个样本…"));
+    report.replaceChildren(caption("正在申请空间并提交 " + selected.length + " 个样本…"));
     try {
       const publish = beginResult();
       const data = new FormData();
@@ -170,7 +173,7 @@ export function datasetTest(ctx, run, beginResult) {
       if (selected.some(file => file.webkitRelativePath)) {
         data.set("display_names", JSON.stringify(selected.map(file => file.webkitRelativePath || file.name)));
       }
-      const job = await ctx.write("/api/deployments/" + segment(run.id) + "/dataset", "POST", data);
+      const job = await submitJob(ctx, "dataset", "/api/deployments/" + segment(run.id) + "/dataset", data, run.id);
       rememberJob(run.id, job.id);
       await watch(job.id, publish, selected.length);
     } catch (e) {

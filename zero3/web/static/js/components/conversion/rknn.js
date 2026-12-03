@@ -1,6 +1,7 @@
 import {
   sameId
 } from "../../api.js";
+import { submitJob } from "../../job-upload.js";
 import {
   caption,
   dateText,
@@ -88,7 +89,7 @@ export function rknnForm(ctx, models, onQueued) {
 
   function setJobs(records) {
     jobs = records;
-    const onnxJobs = jobs.filter(j => j.kind === "onnx" && j.status === "succeeded");
+    const onnxJobs = jobs.filter(j => j.kind === "onnx" && j.download_url);
     const chosen = jobsSelect.value;
     jobsSelect.replaceChildren(...onnxJobs.map(j => el("option", {
       value: j.id
@@ -113,7 +114,7 @@ export function rknnForm(ctx, models, onQueued) {
       if (!onnx.files[0]) throw new Error("请选择 ONNX 文件。");
       data.set("onnx", onnx.files[0]);
     }
-    const job = await ctx.write("/api/conversions/rknn", "POST", data);
+    const job = await submitJob(ctx, "rknn", "/api/conversions/rknn", data);
     onQueued(job, b.value, w.value);
   });
 
@@ -123,7 +124,7 @@ export function rknnForm(ctx, models, onQueued) {
     if (selected && libraryModels.some(m => sameId(m.id, selected))) {
       source.value = "library";
       modelSelect.value = selected;
-    } else if (!jobs.some(j => j.kind === "onnx" && j.status === "succeeded")) {
+    } else if (!jobs.some(j => j.kind === "onnx" && j.download_url)) {
       source.value = libraryModels.length ? "library" : "file";
     }
     switchSource();

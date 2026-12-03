@@ -89,12 +89,13 @@ async function render() {
       signal
     }),
     writing: () => writes > 0,
-    write: async (path, method, data) => {
+    write: async (path, method, data, headers) => {
       writes++;
       try {
         return await request(path, {
           method,
           data,
+          headers,
           signal
         });
       } finally {

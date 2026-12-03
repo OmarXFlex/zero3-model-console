@@ -28,10 +28,15 @@ def example_inputs(config):
 """
 
 
-def request(path, fields=None):
+def request(path, fields=None, *, metadata=None, ticket=None):
     encoded = base64.b64encode(("admin:" + os.environ["ZERO_WEB_PASSWORD"]).encode()).decode()
     headers = {"Authorization": "Basic " + encoded}
     body = None
+    if ticket:
+        headers["X-Job-Reservation"] = ticket
+    if metadata is not None:
+        body = json.dumps(metadata).encode()
+        headers["Content-Type"] = "application/json"
     if fields is not None:
         with closing(
             EnvironBuilder(method="POST", data=fields, content_type="multipart/form-data")
@@ -45,7 +50,12 @@ def request(path, fields=None):
 
 
 def convert(stage, fields):
-    job = request("/api/conversions/" + stage, fields)
+    size = sum(value[0].getbuffer().nbytes for value in fields.values() if isinstance(value, tuple))
+    ticket = request("/api/jobs/reservations", metadata={
+        "kind": stage, "bytes": size, "source_job": fields.get("source_job"),
+    })["id"]
+    job = request("/api/conversions/" + stage, fields, ticket=ticket)
+    assert job["id"] == ticket
     deadline = time.monotonic() + 1500
     while job["status"] in ("queued", "running"):
         if time.monotonic() > deadline:

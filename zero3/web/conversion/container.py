@@ -10,6 +10,8 @@ import uuid
 from contextlib import suppress
 from pathlib import Path
 
+from ..job_capacity import CONTAINER_FILE_LIMIT
+
 
 class ConversionError(RuntimeError):
     """A configuration, worker or artifact failure suitable for the job log."""
@@ -115,13 +117,15 @@ def _invoke(command, docker, name, timeout):
         raise ConversionError(
             f"转换容器被强制终止（137）。请核对内存余量、容器内存上限和转换超时。\n{detail}"
         )
+    if status == 153:
+        raise ConversionError("转换文件超过单任务输出上限，请核对模型大小和 ZERO_WEB_OUTPUT_MIN_MIB。")
     if status:
         raise ConversionError(
             f"转换容器退出，状态 {status}。\n{detail or '请检查 Docker 引擎和转换镜像。'}"
         )
 
 
-def run_container(docker, image, stage, timeout, python_args, mounts=()):
+def run_container(docker, image, stage, timeout, python_args, mounts=(), *, file_limit=CONTAINER_FILE_LIMIT):
     memory_mib = _memory_limit_mib()
     cpus = min(2, os.cpu_count() or 1)
     name = "zero3-convert-" + uuid.uuid4().hex
@@ -150,7 +154,7 @@ def run_container(docker, image, stage, timeout, python_args, mounts=()):
         "--memory-swap",
         f"{memory_mib}m",
         "--ulimit",
-        "fsize=2147483647:2147483647",
+        f"fsize={file_limit}:{file_limit}",
         "--log-driver",
         "none",
         "--tmpfs",

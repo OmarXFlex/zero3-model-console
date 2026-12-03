@@ -16,6 +16,24 @@ flowchart TD
 
 批测复用已启动的会话，模型只需加载一次。ONNX 导出和 RKNN 编译共用镜像，各用独立的 Python 环境。
 
+<details>
+<summary>任务容量与文件保留</summary>
+
+网页先预约名额和磁盘，再上传文件。默认最多受理 4 个任务（含上传、排队和运行），同时执行 2 个，其中转换最多 1 个，每个实例最多 1 批。旧接口在解析上传表单前检查同一份配额。
+
+新产物和批测报告默认保留 7 天。下载旁可选择「长期保留」。下载或第二步编译正在使用的文件会延后清理，升级前的历史文件继续保留。
+
+可在板上的 `/etc/zero3-model-console.env` 设置以下值，再执行 `sudo systemctl restart zero3-model-console`。
+
+| 设置 | 默认值 | 用途 |
+| --- | --- | --- |
+| `ZERO_WEB_MAX_JOBS` | 4 | 已受理任务总数 |
+| `ZERO_WEB_MIN_FREE_MIB` | 512 | 任务数据盘为系统留出的空间 |
+| `ZERO_WEB_JOB_KEEP_DAYS` | 7 | 新产物与报告的保留天数 |
+| `ZERO_WEB_OUTPUT_MIN_MIB` | 64 | 单次转换输出预算的起点，随输入大小增加，最高约 2 GiB |
+
+</details>
+
 ## 代码入口
 
 | 要改什么 | 从这里开始 |

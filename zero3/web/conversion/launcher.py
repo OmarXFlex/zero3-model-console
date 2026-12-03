@@ -7,6 +7,7 @@ import tempfile
 import threading
 from pathlib import Path
 
+from ..job_capacity import output_limit
 from .container import ConversionError, bind_mount, run_container
 from .environment import converter_environment as converter_environment
 from .environment import image_name
@@ -85,10 +86,13 @@ def _run(job_dir, stage):
         result.chmod(0o666)
         # Only this one pre-created file is writable on the host.
         mounts = [bind_mount(inputs, "/inputs", readonly=True), bind_mount(result, "/output/" + out_name)]
-        run_container(docker, image, stage, timeout, ["/opt/worker.py", stage], mounts)
+        limit = output_limit(sum((inputs / name).stat().st_size for name in names))
+        run_container(docker, image, stage, timeout, ["/opt/worker.py", stage], mounts, file_limit=limit)
         info = result.lstat()
         if not stat.S_ISREG(info.st_mode) or info.st_size <= 0:
             raise ConversionError(f"转换器没有生成有效的 {out_name}。")
+        if info.st_size > limit:
+            raise ConversionError("转换文件超过已预留的输出空间。")
         result.chmod(0o600)
         final = job_dir / out_name
         result.replace(final)
