@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/NPU-RKNN_Lite2-ab4800?style=plastic" alt="NPU · RKNN Lite2">
 </p>
 
-<p align="center">在浏览器中转换、部署和切换模型，查看原始推理输入与输出。</p>
+<h3 align="center">在浏览器中转换、部署和切换模型，查看原始推理输入与输出。</h3>
 
 <p align="center">
   <a href="docs/user-guide.md">使用手册</a> ·
